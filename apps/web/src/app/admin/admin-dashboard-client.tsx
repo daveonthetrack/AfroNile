@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { 
   DollarSign, 
   ShoppingBag, 
@@ -23,15 +24,23 @@ import {
   Trash2,
   LayoutDashboard,
   Sliders,
-  ChevronLeft
+  ChevronLeft,
+  LogOut,
+  ExternalLink,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import {
+  AdminButton,
   AdminEmptyState,
+  AdminFilterBar,
   AdminPanel,
+  AdminSelect,
   AdminTableShell,
   StatCard,
+  adminInputClass,
+  adminTableFooterClass,
   adminTableHeadClass,
+  adminTableRowClass,
 } from './admin-ui';
 
 interface Metrics {
@@ -97,10 +106,13 @@ interface TicketRecord {
 }
 
 export default function AdminDashboardClient() {
+  const router = useRouter();
+
   // Navigation & Layout States
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
   
   const [metrics, setMetrics] = useState<Metrics | null>(null);
@@ -174,6 +186,24 @@ export default function AdminDashboardClient() {
   const triggerQuickAction = (msg: string) => {
     setQuickActionMsg(msg);
     setTimeout(() => setQuickActionMsg(null), 3500);
+  };
+
+  const handleLogout = async () => {
+    try {
+      setLoggingOut(true);
+      const response = await fetch('/api/auth/logout', { method: 'POST' });
+      if (response.ok) {
+        router.push('/login');
+        router.refresh();
+      } else {
+        triggerQuickAction('Logout failed. Please try again.');
+      }
+    } catch (e) {
+      console.error(e);
+      triggerQuickAction('Network error during logout.');
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   const fetchStats = async (isRefresh = false) => {
@@ -695,17 +725,19 @@ export default function AdminDashboardClient() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#0b0a09]">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-zinc-800 border-t-primary" />
-        <p className="mt-4 text-sm text-zinc-500">Loading dashboard...</p>
+      <div className="relative flex min-h-screen flex-col items-center justify-center bg-[#0a0908]">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(217,95,48,0.08)_0%,_transparent_50%)]" />
+        <div className="relative h-8 w-8 animate-spin rounded-full border-2 border-white/10 border-t-primary" />
+        <p className="relative mt-4 text-sm text-zinc-500">Loading dashboard...</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0b0a09] p-4">
-        <div className="w-full max-w-md space-y-5 rounded-2xl border border-white/[0.08] bg-[#12100e] p-8 text-center shadow-xl">
+      <div className="relative flex min-h-screen items-center justify-center bg-[#0a0908] p-4">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(217,95,48,0.08)_0%,_transparent_50%)]" />
+        <div className="relative w-full max-w-md space-y-5 rounded-2xl border border-white/[0.08] bg-[#141210] p-8 text-center shadow-2xl shadow-black/40">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-red-500/20 bg-red-500/10 text-red-400">
             <AlertTriangle className="h-5 w-5" />
           </div>
@@ -713,22 +745,21 @@ export default function AdminDashboardClient() {
             <h2 className="text-lg font-semibold text-white">Unable to load dashboard</h2>
             <p className="text-sm leading-relaxed text-zinc-400">{error}</p>
           </div>
-          <button
-            onClick={() => fetchStats()}
-            className="h-11 w-full rounded-lg bg-primary text-sm font-semibold text-white transition hover:bg-primary/90"
-          >
+          <AdminButton variant="primary" onClick={() => fetchStats()} className="w-full">
             Try again
-          </button>
+          </AdminButton>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen bg-[#0b0a09] text-zinc-100 antialiased selection:bg-primary/20 selection:text-white">
+    <div className="relative flex min-h-screen bg-[#0a0908] text-zinc-100 antialiased selection:bg-primary/20 selection:text-white">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_rgba(217,95,48,0.06)_0%,_transparent_45%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_right,_rgba(243,183,117,0.04)_0%,_transparent_40%)]" />
       
       {quickActionMsg && (
-        <div className="fixed top-5 right-5 z-50 flex items-center gap-3 rounded-xl border border-emerald-500/20 bg-[#12100e] px-4 py-3 text-sm text-white shadow-2xl animate-in fade-in slide-in-from-top-2 duration-300">
+        <div className="fixed top-5 right-5 z-50 flex items-center gap-3 rounded-xl border border-emerald-500/20 bg-[#141210] px-4 py-3 text-sm text-white shadow-2xl shadow-black/40 animate-in fade-in slide-in-from-top-2 duration-300">
           <CheckCircle2 className="h-4 w-4 text-emerald-400" />
           <span>{quickActionMsg}</span>
         </div>
@@ -736,13 +767,13 @@ export default function AdminDashboardClient() {
 
       <aside 
         className={cn(
-          "flex shrink-0 flex-col border-r border-white/[0.06] bg-[#0f0d0b] transition-all duration-300 z-40",
+          "relative z-40 flex shrink-0 flex-col border-r border-white/[0.08] bg-[#0f0d0b]/95 backdrop-blur-xl transition-all duration-300",
           sidebarCollapsed ? "w-[72px]" : "w-64"
         )}
       >
         <div className="flex h-16 items-center justify-between border-b border-white/[0.06] px-4">
           <div className="flex items-center gap-3 overflow-hidden">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-gradient-to-br from-primary/20 to-primary/5">
               <span className="text-xs font-bold text-primary">AN</span>
             </div>
             {!sidebarCollapsed && (
@@ -773,7 +804,7 @@ export default function AdminDashboardClient() {
                 className={cn(
                   "group flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left transition",
                   isActive 
-                    ? "bg-primary/10 text-white ring-1 ring-primary/20" 
+                    ? "bg-primary/12 text-white ring-1 ring-primary/25 shadow-sm shadow-primary/5" 
                     : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200"
                 )}
               >
@@ -782,7 +813,7 @@ export default function AdminDashboardClient() {
                   {!sidebarCollapsed && <span className="truncate text-sm font-medium">{link.label}</span>}
                 </div>
                 {!sidebarCollapsed && 'count' in link && (link.count as number) > 0 && (
-                  <span className="rounded-md bg-black/30 px-2 py-0.5 text-[10px] font-semibold text-zinc-400">
+                  <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
                     {link.count}
                   </span>
                 )}
@@ -791,67 +822,105 @@ export default function AdminDashboardClient() {
           })}
         </nav>
 
-        <div className="flex items-center gap-3 overflow-hidden border-t border-white/[0.06] p-4">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-black/30">
-            <Users className="h-4 w-4 text-zinc-400" />
-          </div>
-          {!sidebarCollapsed && (
-            <div className="min-w-0 text-left">
-              <p className="truncate text-sm font-medium text-white">Administrator</p>
-              <p className="truncate text-xs text-zinc-500">admin@afronile.com</p>
+        <div className="space-y-2 border-t border-white/[0.06] p-3">
+          <a
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(
+              "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-zinc-400 transition hover:bg-white/[0.04] hover:text-white",
+              sidebarCollapsed && "justify-center px-0"
+            )}
+            title="View public site"
+          >
+            <ExternalLink className="h-4 w-4 shrink-0" />
+            {!sidebarCollapsed && <span className="text-sm font-medium">View site</span>}
+          </a>
+
+          <button
+            onClick={handleLogout}
+            disabled={loggingOut}
+            className={cn(
+              "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-zinc-400 transition hover:bg-red-500/10 hover:text-red-300 disabled:opacity-50",
+              sidebarCollapsed && "justify-center px-0"
+            )}
+            title="Sign out"
+          >
+            <LogOut className="h-4 w-4 shrink-0" />
+            {!sidebarCollapsed && (
+              <span className="text-sm font-medium">{loggingOut ? 'Signing out...' : 'Sign out'}</span>
+            )}
+          </button>
+
+          <div className={cn("flex items-center gap-3 overflow-hidden px-1 pt-1", sidebarCollapsed && "justify-center")}>
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-[#141210]">
+              <Users className="h-4 w-4 text-zinc-400" />
             </div>
-          )}
+            {!sidebarCollapsed && (
+              <div className="min-w-0 text-left">
+                <p className="truncate text-sm font-medium text-white">Administrator</p>
+                <p className="truncate text-xs text-zinc-500">admin@afronile.com</p>
+              </div>
+            )}
+          </div>
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-x-hidden">
         
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b border-white/[0.06] bg-[#0b0a09]/90 px-6 backdrop-blur-md">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b border-white/[0.08] bg-[#0a0908]/85 px-4 backdrop-blur-xl sm:px-6">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Dashboard</p>
+            <p className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">Dashboard</p>
             <h1 className="text-lg font-semibold text-white">{tabTitles[activeTab]}</h1>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="relative hidden sm:block w-64">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="relative hidden sm:block w-56 lg:w-64">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
               <input
                 type="text"
                 placeholder={`Search ${tabTitles[activeTab].toLowerCase()}...`}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-10 w-full rounded-lg border border-white/[0.08] bg-[#12100e] pl-10 pr-3 text-sm text-white placeholder:text-zinc-600 focus:border-primary/40 focus:outline-none"
+                className={cn(adminInputClass, 'pl-10')}
               />
             </div>
 
-            <button
+            <AdminButton
               onClick={() => fetchStats(true)}
               disabled={refreshing}
               title="Refresh dashboard data"
-              className="flex h-10 items-center gap-2 rounded-lg border border-white/[0.08] bg-[#12100e] px-3 text-sm font-medium text-zinc-300 transition hover:text-white disabled:opacity-50"
+              className="px-3"
             >
               <RefreshCw className={cn("h-4 w-4", refreshing && "animate-spin")} />
               <span className="hidden md:inline">{refreshing ? 'Refreshing' : 'Refresh'}</span>
-            </button>
+            </AdminButton>
 
-            <button
-              onClick={handleExport}
-              title="Export current view to JSON"
-              className="flex h-10 items-center gap-2 rounded-lg border border-white/[0.08] bg-[#12100e] px-3 text-sm font-medium text-zinc-300 transition hover:text-white"
-            >
+            <AdminButton onClick={handleExport} title="Export current view to JSON" className="hidden sm:inline-flex px-3">
               <Download className="h-4 w-4" />
               <span className="hidden md:inline">Export</span>
-            </button>
+            </AdminButton>
 
             <a
               href="/live/screen"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white transition hover:bg-primary/90"
+              className="hidden sm:inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-white transition hover:bg-primary/90 border border-primary/30 shadow-sm shadow-primary/10"
             >
               <Maximize2 className="h-4 w-4" />
               <span className="hidden md:inline">Live Display</span>
             </a>
+
+            <AdminButton
+              onClick={handleLogout}
+              disabled={loggingOut}
+              variant="ghost"
+              title="Sign out"
+              className="px-3 text-zinc-400 hover:text-red-300"
+            >
+              <LogOut className="h-4 w-4" />
+              <span className="hidden lg:inline">{loggingOut ? 'Signing out...' : 'Sign out'}</span>
+            </AdminButton>
           </div>
         </header>
 
@@ -1132,82 +1201,61 @@ export default function AdminDashboardClient() {
           )}
 
           {activeTab !== 'overview' && (
-            <div className="flex flex-col gap-4 rounded-xl border border-white/[0.06] bg-[#12100e] p-4 md:flex-row md:items-center md:justify-between">
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Manage</p>
-                <h2 className="text-lg font-semibold text-white">{tabTitles[activeTab]}</h2>
-              </div>
-
-              {/* Filtering selection controls */}
-              <div className="flex flex-wrap items-center gap-3">
-                
-                {/* Advanced selector dropdowns */}
-                {activeTab !== 'inventory' && activeTab !== 'tickets' && (
-                  <div className="flex items-center gap-1.5 h-8.5 px-3 bg-zinc-950 border border-zinc-800 rounded text-xs text-zinc-400">
-                    <Calendar className="h-3 w-3 text-zinc-500" />
-                    <select 
-                      value={dateRange} 
-                      onChange={(e) => setDateRange(e.target.value as any)}
-                      className="bg-transparent border-none text-zinc-300 focus:outline-none text-[11px] cursor-pointer select-none"
-                    >
-                      <option value="all" className="bg-zinc-950">All Time</option>
-                      <option value="30" className="bg-zinc-950">Last 30 Days</option>
-                      <option value="7" className="bg-zinc-950">Last 7 Days</option>
-                    </select>
-                  </div>
-                )}
-
-                {activeTab === 'orders' && (
-                  <div className="flex items-center gap-1.5 h-8.5 px-3 bg-zinc-950 border border-zinc-800 rounded text-xs text-zinc-400">
-                    <Tag className="h-3 w-3 text-zinc-500" />
-                    <select 
-                      value={orderStatusFilter} 
-                      onChange={(e) => setOrderStatusFilter(e.target.value as any)}
-                      className="bg-transparent border-none text-zinc-300 focus:outline-none text-[11px] cursor-pointer select-none"
-                    >
-                      <option value="ALL" className="bg-zinc-950">All Statuses</option>
-                      <option value="PAID" className="bg-zinc-950">Paid</option>
-                      <option value="SHIPPED" className="bg-zinc-950">Shipped</option>
-                      <option value="REFUNDED" className="bg-zinc-950">Refunded</option>
-                      <option value="PENDING" className="bg-zinc-950">Pending</option>
-                      <option value="FAILED" className="bg-zinc-950">Failed</option>
-                    </select>
-                  </div>
-                )}
-
-                {/* Add Actions */}
-                {activeTab === 'inventory' && (
-                  <button
-                    onClick={() => handleOpenProductModal(null)}
-                    className="h-8.5 px-3 rounded bg-primary hover:bg-primary/95 text-[11px] font-bold text-white transition active:scale-95 flex items-center gap-1.5 select-none cursor-pointer"
+            <AdminFilterBar title={tabTitles[activeTab]}>
+              {activeTab !== 'inventory' && activeTab !== 'tickets' && (
+                <div className="flex items-center gap-2 rounded-lg border border-white/[0.08] bg-[#0c0a09] px-3">
+                  <Calendar className="h-3.5 w-3.5 text-zinc-500" />
+                  <AdminSelect
+                    value={dateRange}
+                    onChange={(e) => setDateRange(e.target.value as 'all' | '30' | '7')}
+                    className="h-9 border-0 bg-transparent px-0 text-xs focus:ring-0"
                   >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>New Product</span>
-                  </button>
-                )}
+                    <option value="all" className="bg-[#141210]">All time</option>
+                    <option value="30" className="bg-[#141210]">Last 30 days</option>
+                    <option value="7" className="bg-[#141210]">Last 7 days</option>
+                  </AdminSelect>
+                </div>
+              )}
 
-                {activeTab === 'events' && (
-                  <button
-                    onClick={() => handleOpenEventModal(null)}
-                    className="h-8.5 px-3 rounded bg-primary hover:bg-primary/95 text-[11px] font-bold text-white transition active:scale-95 flex items-center gap-1.5 select-none cursor-pointer"
+              {activeTab === 'orders' && (
+                <div className="flex items-center gap-2 rounded-lg border border-white/[0.08] bg-[#0c0a09] px-3">
+                  <Tag className="h-3.5 w-3.5 text-zinc-500" />
+                  <AdminSelect
+                    value={orderStatusFilter}
+                    onChange={(e) => setOrderStatusFilter(e.target.value as typeof orderStatusFilter)}
+                    className="h-9 border-0 bg-transparent px-0 text-xs focus:ring-0"
                   >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>New Event</span>
-                  </button>
-                )}
+                    <option value="ALL" className="bg-[#141210]">All statuses</option>
+                    <option value="PAID" className="bg-[#141210]">Paid</option>
+                    <option value="SHIPPED" className="bg-[#141210]">Shipped</option>
+                    <option value="REFUNDED" className="bg-[#141210]">Refunded</option>
+                    <option value="PENDING" className="bg-[#141210]">Pending</option>
+                    <option value="FAILED" className="bg-[#141210]">Failed</option>
+                  </AdminSelect>
+                </div>
+              )}
 
-                {activeTab === 'news' && (
-                  <button
-                    onClick={() => handleOpenNewsModal(null)}
-                    className="h-8.5 px-3 rounded bg-primary hover:bg-primary/95 text-[11px] font-bold text-white transition active:scale-95 flex items-center gap-1.5 select-none cursor-pointer"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>New Post</span>
-                  </button>
-                )}
+              {activeTab === 'inventory' && (
+                <AdminButton variant="primary" onClick={() => handleOpenProductModal(null)}>
+                  <Plus className="h-4 w-4" />
+                  New product
+                </AdminButton>
+              )}
 
-              </div>
-            </div>
+              {activeTab === 'events' && (
+                <AdminButton variant="primary" onClick={() => handleOpenEventModal(null)}>
+                  <Plus className="h-4 w-4" />
+                  New event
+                </AdminButton>
+              )}
+
+              {activeTab === 'news' && (
+                <AdminButton variant="primary" onClick={() => handleOpenNewsModal(null)}>
+                  <Plus className="h-4 w-4" />
+                  New post
+                </AdminButton>
+              )}
+            </AdminFilterBar>
           )}
 
           {/* Ledger Lists Content */}
@@ -1238,7 +1286,7 @@ export default function AdminDashboardClient() {
                           <tr 
                             key={order.id} 
                             onClick={() => setSelectedRecord({ type: 'order', data: order })}
-                            className="hover:bg-zinc-950/40 cursor-pointer transition-colors"
+                            className={adminTableRowClass}
                           >
                             <td className="px-6 py-4 font-mono text-[10px] text-zinc-500">{order.id.slice(0, 18)}...</td>
                             <td className="px-6 py-4 font-semibold text-white">{order.email}</td>
@@ -1253,24 +1301,24 @@ export default function AdminDashboardClient() {
                   </table>
                 </div>
                 {/* Pagination */}
-                <div className="flex items-center justify-between p-4 border-t border-zinc-800 bg-zinc-950/40">
-                  <button
+                <div className={adminTableFooterClass}>
+                  <AdminButton
                     disabled={ordersPage === 1}
                     onClick={() => setOrdersPage(prev => Math.max(prev - 1, 1))}
-                    className="h-8 px-3 rounded bg-zinc-900 border border-zinc-800 text-[10px] text-zinc-400 hover:text-white hover:border-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed select-none transition"
+                    className="h-8 px-3 text-xs"
                   >
                     Previous
-                  </button>
-                  <span className="text-[10px] font-mono text-zinc-500">
+                  </AdminButton>
+                  <span className="text-xs text-zinc-500">
                     Page {ordersPage} of {Math.max(1, Math.ceil(filteredOrders.length / ITEMS_PER_PAGE))}
                   </span>
-                  <button
+                  <AdminButton
                     disabled={ordersPage >= Math.ceil(filteredOrders.length / ITEMS_PER_PAGE)}
                     onClick={() => setOrdersPage(prev => prev + 1)}
-                    className="h-8 px-3 rounded bg-zinc-900 border border-zinc-800 text-[10px] text-zinc-400 hover:text-white hover:border-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed select-none transition"
+                    className="h-8 px-3 text-xs"
                   >
                     Next
-                  </button>
+                  </AdminButton>
                 </div>
               </AdminTableShell>
             )}
@@ -1300,7 +1348,7 @@ export default function AdminDashboardClient() {
                           <tr 
                             key={donation.id} 
                             onClick={() => setSelectedRecord({ type: 'donation', data: donation })}
-                            className="hover:bg-zinc-950/40 cursor-pointer transition-colors"
+                            className={adminTableRowClass}
                           >
                             <td className="px-6 py-4 font-mono text-[10px] text-zinc-500">{donation.id.slice(0, 18)}...</td>
                             <td className="px-6 py-4 font-semibold text-white">{donation.email}</td>
@@ -1315,24 +1363,24 @@ export default function AdminDashboardClient() {
                   </table>
                 </div>
                 {/* Pagination */}
-                <div className="flex items-center justify-between p-4 border-t border-zinc-800 bg-zinc-950/40">
-                  <button
+                <div className={adminTableFooterClass}>
+                  <AdminButton
                     disabled={donationsPage === 1}
                     onClick={() => setDonationsPage(prev => Math.max(prev - 1, 1))}
-                    className="h-8 px-3 rounded bg-zinc-900 border border-zinc-800 text-[10px] text-zinc-400 hover:text-white hover:border-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed select-none transition"
+                    className="h-8 px-3 text-xs"
                   >
                     Previous
-                  </button>
-                  <span className="text-[10px] font-mono text-zinc-500">
+                  </AdminButton>
+                  <span className="text-xs text-zinc-500">
                     Page {donationsPage} of {Math.max(1, Math.ceil(filteredDonations.length / ITEMS_PER_PAGE))}
                   </span>
-                  <button
+                  <AdminButton
                     disabled={donationsPage >= Math.ceil(filteredDonations.length / ITEMS_PER_PAGE)}
                     onClick={() => setDonationsPage(prev => prev + 1)}
-                    className="h-8 px-3 rounded bg-zinc-900 border border-zinc-800 text-[10px] text-zinc-400 hover:text-white hover:border-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed select-none transition"
+                    className="h-8 px-3 text-xs"
                   >
                     Next
-                  </button>
+                  </AdminButton>
                 </div>
               </AdminTableShell>
             )}
@@ -1361,7 +1409,7 @@ export default function AdminDashboardClient() {
                         filteredInventory.map((product) => {
                           const isLowStock = product.stockQuantity < 10;
                           return (
-                            <tr key={product.id} className="hover:bg-zinc-950/40 transition-colors">
+                            <tr key={product.id} className={adminTableRowClass}>
                               <td className="px-6 py-4 font-mono text-[10px] text-zinc-500">{product.sku}</td>
                               <td className="px-6 py-4 font-semibold text-white">{product.title}</td>
                               <td className="px-6 py-4 text-zinc-400">{getProductTypeLabel(product.type)}</td>
@@ -1424,7 +1472,7 @@ export default function AdminDashboardClient() {
                         </tr>
                       ) : (
                         filteredTickets.slice((ticketsPage - 1) * ITEMS_PER_PAGE, ticketsPage * ITEMS_PER_PAGE).map((ticket) => (
-                          <tr key={ticket.id} className="hover:bg-zinc-950/40 transition-colors">
+                          <tr key={ticket.id} className={adminTableRowClass}>
                             <td className="px-6 py-4 font-mono text-[10px] text-zinc-500">{ticket.id.slice(0, 18)}...</td>
                             <td className="px-6 py-4 font-semibold text-white">{ticket.eventTitle}</td>
                             <td className="px-6 py-4 text-zinc-400">{ticket.email}</td>
@@ -1465,24 +1513,24 @@ export default function AdminDashboardClient() {
                   </table>
                 </div>
                 {/* Pagination */}
-                <div className="flex items-center justify-between p-4 border-t border-zinc-800 bg-zinc-950/40">
-                  <button
+                <div className={adminTableFooterClass}>
+                  <AdminButton
                     disabled={ticketsPage === 1}
                     onClick={() => setTicketsPage(prev => Math.max(prev - 1, 1))}
-                    className="h-8 px-3 rounded bg-zinc-900 border border-zinc-800 text-[10px] text-zinc-400 hover:text-white hover:border-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed select-none transition"
+                    className="h-8 px-3 text-xs"
                   >
                     Previous
-                  </button>
-                  <span className="text-[10px] font-mono text-zinc-500">
+                  </AdminButton>
+                  <span className="text-xs text-zinc-500">
                     Page {ticketsPage} of {Math.max(1, Math.ceil(filteredTickets.length / ITEMS_PER_PAGE))}
                   </span>
-                  <button
+                  <AdminButton
                     disabled={ticketsPage >= Math.ceil(filteredTickets.length / ITEMS_PER_PAGE)}
                     onClick={() => setTicketsPage(prev => prev + 1)}
-                    className="h-8 px-3 rounded bg-zinc-900 border border-zinc-800 text-[10px] text-zinc-400 hover:text-white hover:border-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed select-none transition"
+                    className="h-8 px-3 text-xs"
                   >
                     Next
-                  </button>
+                  </AdminButton>
                 </div>
               </AdminTableShell>
             )}
@@ -1508,7 +1556,7 @@ export default function AdminDashboardClient() {
                         </tr>
                       ) : (
                         filteredEvents.map((event) => (
-                          <tr key={event.id} className="hover:bg-zinc-950/40 transition-colors">
+                          <tr key={event.id} className={adminTableRowClass}>
                             <td className="px-6 py-4 text-zinc-400 font-mono">{new Date(event.eventDate).toLocaleDateString()}</td>
                             <td className="px-6 py-4 font-semibold text-white">{event.title}</td>
                             <td className="px-6 py-4 text-zinc-400">{event.venueName}</td>
@@ -1559,7 +1607,7 @@ export default function AdminDashboardClient() {
                         </tr>
                       ) : (
                         filteredNews.map((post) => (
-                          <tr key={post.id} className="hover:bg-zinc-950/40 transition-colors">
+                          <tr key={post.id} className={adminTableRowClass}>
                             <td className="px-6 py-4 text-zinc-400 font-mono">{new Date(post.publishedAt).toLocaleDateString()}</td>
                             <td className="px-6 py-4 font-semibold text-white">{post.title}</td>
                             <td className="px-6 py-4 text-zinc-500 font-mono text-[11px]">{post.slug}</td>
@@ -1601,30 +1649,28 @@ export default function AdminDashboardClient() {
 
       {/* Record details slide drawer */}
       {selectedRecord && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm">
-          <div className="h-full w-full max-w-lg bg-zinc-950 border-l border-zinc-900 p-6 flex flex-col justify-between space-y-6 shadow-2xl animate-in slide-in-from-right duration-300 text-left">
-            <div className="space-y-6">
-              
-              {/* Drawer header */}
-              <div className="flex justify-between items-start border-b border-zinc-900 pb-4">
-                <div>
-                  <span className="text-[10px] font-bold text-primary uppercase tracking-widest block font-mono">
-                    {selectedRecord.type} detail profile
-                  </span>
-                  <h2 className="text-sm font-bold text-white font-mono mt-1 select-all">
-                    {selectedRecord.data.id}
-                  </h2>
-                </div>
-                <button 
-                  onClick={() => { setSelectedRecord(null); setShowRawJson(false); }}
-                  className="p-1.5 hover:bg-zinc-900 border border-transparent hover:border-zinc-800 rounded-md text-zinc-400 hover:text-white transition cursor-pointer"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm">
+          <div className="flex h-full w-full max-w-lg flex-col border-l border-white/[0.08] bg-[#141210] shadow-2xl animate-in slide-in-from-right duration-300">
+            <div className="flex items-start justify-between border-b border-white/[0.06] px-6 py-5">
+              <div>
+                <p className="text-[11px] font-medium uppercase tracking-wide text-primary">
+                  {selectedRecord.type} details
+                </p>
+                <h2 className="mt-1 font-mono text-sm text-white select-all">
+                  {selectedRecord.data.id}
+                </h2>
               </div>
+              <button 
+                onClick={() => { setSelectedRecord(null); setShowRawJson(false); }}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white/[0.04] hover:text-white"
+                aria-label="Close details"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
 
-              {/* Drawer Details content */}
-              <div className="space-y-6 overflow-y-auto max-h-[70vh] pr-1">
+            <div className="flex flex-1 flex-col justify-between overflow-hidden">
+              <div className="space-y-6 overflow-y-auto px-6 py-5">
                 {selectedRecord.type === 'order' && (
                   <div className="space-y-5">
                     <div className="grid grid-cols-2 gap-4">
@@ -1746,10 +1792,9 @@ export default function AdminDashboardClient() {
                   </div>
                 )}
               </div>
-            </div>
 
             {/* Drawer footer buttons */}
-            <div className="pt-4 border-t border-zinc-900 flex flex-col gap-2">
+            <div className="space-y-2 border-t border-white/[0.06] px-6 py-4">
               {selectedRecord.type === 'order' && (
                 <div className="flex gap-2">
                   {selectedRecord.data.status === 'PAID' && (
@@ -1785,8 +1830,8 @@ export default function AdminDashboardClient() {
                 </button>
               </div>
             </div>
-
           </div>
+        </div>
         </div>
       )}
 

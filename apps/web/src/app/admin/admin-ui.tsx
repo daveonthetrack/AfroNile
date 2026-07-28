@@ -4,6 +4,154 @@ import React from 'react';
 import { LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
+/** Shared dark-theme surface tokens for the admin console */
+export const adminSurfaceClass =
+  'rounded-xl border border-white/[0.08] bg-[#141210] shadow-lg shadow-black/25';
+
+export const adminInputClass =
+  'h-10 w-full rounded-lg border border-white/[0.08] bg-[#0c0a09] px-3 text-sm text-white placeholder:text-zinc-600 focus:border-primary/40 focus:outline-none focus:ring-1 focus:ring-primary/20 transition';
+
+export const adminSelectClass =
+  'h-10 w-full rounded-lg border border-white/[0.08] bg-[#0c0a09] px-3 text-sm text-zinc-200 focus:border-primary/40 focus:outline-none focus:ring-1 focus:ring-primary/20 transition cursor-pointer';
+
+export const adminTableHeadClass =
+  'border-b border-white/[0.08] bg-[#0c0a09]/80 text-[11px] font-semibold uppercase tracking-wide text-zinc-500';
+
+export const adminTableRowClass =
+  'border-b border-white/[0.04] text-sm text-zinc-300 transition-colors hover:bg-white/[0.03] cursor-pointer';
+
+export const adminTableFooterClass =
+  'flex items-center justify-between border-t border-white/[0.06] bg-[#0c0a09]/60 p-4';
+
+type AdminButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+
+const adminButtonVariants: Record<AdminButtonVariant, string> = {
+  primary:
+    'bg-primary text-white hover:bg-primary/90 border border-primary/30 shadow-sm shadow-primary/10',
+  secondary:
+    'border border-white/[0.08] bg-[#141210] text-zinc-300 hover:border-white/[0.14] hover:text-white',
+  ghost:
+    'border border-transparent text-zinc-400 hover:border-white/[0.08] hover:bg-white/[0.04] hover:text-white',
+  danger:
+    'border border-red-500/20 bg-red-500/10 text-red-300 hover:bg-red-500/20 hover:text-red-200',
+};
+
+export function AdminButton({
+  variant = 'secondary',
+  className,
+  children,
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: AdminButtonVariant }) {
+  return (
+    <button
+      className={cn(
+        'inline-flex h-10 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50',
+        adminButtonVariants[variant],
+        className
+      )}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function AdminFieldLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <label className="block text-[11px] font-medium uppercase tracking-wide text-zinc-500">
+      {children}
+    </label>
+  );
+}
+
+export function AdminInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
+  return <input className={cn(adminInputClass, props.className)} {...props} />;
+}
+
+export function AdminSelect(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  return <select className={cn(adminSelectClass, props.className)} {...props} />;
+}
+
+export function AdminModalShell({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+      <div
+        className={cn(
+          adminSurfaceClass,
+          'w-full max-w-md animate-in zoom-in-95 p-6 duration-200'
+        )}
+      >
+        <div className="mb-5 flex items-center justify-between border-b border-white/[0.06] pb-4">
+          <h3 className="text-sm font-semibold text-white">{title}</h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white/[0.04] hover:text-white"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function AdminDrawerShell({
+  title,
+  subtitle,
+  onClose,
+  footer,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  onClose: () => void;
+  footer?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm">
+      <div
+        className={cn(
+          adminSurfaceClass,
+          'flex h-full w-full max-w-lg flex-col rounded-none border-l border-white/[0.08] p-0 shadow-2xl animate-in slide-in-from-right duration-300'
+        )}
+      >
+        <div className="flex items-start justify-between border-b border-white/[0.06] px-6 py-5">
+          <div>
+            <p className="text-[11px] font-medium uppercase tracking-wide text-primary">{title}</p>
+            {subtitle ? (
+              <p className="mt-1 font-mono text-xs text-zinc-400 select-all">{subtitle}</p>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white/[0.04] hover:text-white"
+            aria-label="Close panel"
+          >
+            ×
+          </button>
+        </div>
+        <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+        {footer ? (
+          <div className="border-t border-white/[0.06] px-6 py-4">{footer}</div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 export function StatCard({
   label,
   value,
@@ -20,7 +168,7 @@ export function StatCard({
   iconBgClass?: string;
 }) {
   return (
-    <div className="rounded-xl border border-white/[0.06] bg-[#12100e] p-5 shadow-sm">
+    <div className={cn(adminSurfaceClass, 'p-5')}>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 space-y-1">
           <p className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">{label}</p>
@@ -49,7 +197,7 @@ export function AdminPanel({
   className?: string;
 }) {
   return (
-    <section className={cn('rounded-xl border border-white/[0.06] bg-[#12100e] shadow-sm', className)}>
+    <section className={cn(adminSurfaceClass, className)}>
       <div className="flex items-start justify-between gap-4 border-b border-white/[0.06] px-5 py-4">
         <div>
           <h3 className="text-sm font-semibold text-white">{title}</h3>
@@ -64,7 +212,7 @@ export function AdminPanel({
 
 export function AdminEmptyState({ message }: { message: string }) {
   return (
-    <div className="rounded-lg border border-dashed border-white/[0.08] bg-black/20 px-6 py-10 text-center text-sm text-zinc-500">
+    <div className="rounded-lg border border-dashed border-white/[0.1] bg-[#0c0a09]/60 px-6 py-10 text-center text-sm text-zinc-500">
       {message}
     </div>
   );
@@ -72,14 +220,28 @@ export function AdminEmptyState({ message }: { message: string }) {
 
 export function AdminTableShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-white/[0.06] bg-[#12100e] shadow-sm">
+    <div className={cn(adminSurfaceClass, 'overflow-hidden p-0')}>
       <div className="overflow-x-auto">{children}</div>
     </div>
   );
 }
 
-export const adminTableHeadClass =
-  'border-b border-white/[0.06] bg-black/30 text-[11px] font-semibold uppercase tracking-wide text-zinc-500';
-
-export const adminTableRowClass =
-  'border-b border-white/[0.04] text-sm text-zinc-300 transition hover:bg-white/[0.02]';
+export function AdminFilterBar({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className={cn(adminSurfaceClass, 'flex flex-col gap-4 p-4 md:flex-row md:items-center md:justify-between')}>
+      <div>
+        <p className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">{subtitle ?? 'Manage'}</p>
+        <h2 className="text-lg font-semibold text-white">{title}</h2>
+      </div>
+      {children ? <div className="flex flex-wrap items-center gap-3">{children}</div> : null}
+    </div>
+  );
+}
