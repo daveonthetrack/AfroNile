@@ -109,8 +109,8 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
       
       {/* Background warm canvas gradient mesh */}
       <div className="absolute inset-0 pointer-events-none z-0">
-        <div className="absolute top-0 left-1/4 w-[600px] h-[600px] rounded-full bg-[#d95f30]/5 blur-[160px] opacity-40" />
-        <div className="absolute bottom-1/3 right-1/4 w-[500px] h-[500px] rounded-full bg-[#f3b775]/5 blur-[140px] opacity-30" />
+        <div className="absolute top-0 left-1/4 w-[600px] h-[600px] rounded-full bg-[#d95f30]/10 blur-[160px] opacity-60" />
+        <div className="absolute bottom-1/3 right-1/4 w-[500px] h-[500px] rounded-full bg-[#f3b775]/10 blur-[140px] opacity-45" />
       </div>
 
       {/* Full-Screen Edge-to-Edge Hero Header Section (Inspired directly by the visualizer artwork) */}
@@ -120,11 +120,11 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
         <img 
           src="/Hero.jpg" 
           alt="AfroNile Hero"
-          className="absolute inset-0 w-full h-full object-cover z-0 opacity-[0.12] pointer-events-none transition-all duration-[3000ms] group-hover:scale-105 group-hover:opacity-[0.18]"
+          className="absolute inset-0 w-full h-full object-cover z-0 opacity-90 pointer-events-none transition-all duration-[3000ms] group-hover:scale-105"
         />
         
         {/* Dark Vignette Gradient Overlays */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0f0a08] via-transparent to-[#0f0a08]/80 z-0" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0f0a08] via-[#0f0a08]/40 to-[#0f0a08]/50 z-0" />
 
         <div className="relative z-10 flex flex-col items-center justify-center text-center max-w-5xl mx-auto space-y-10 w-full">
           
