@@ -5,23 +5,22 @@ import { ShoppingBag, Plus, AlertCircle } from 'lucide-react';
 import { useCartStore } from '../../modules/commerce/hooks/useCartStore';
 import { cn } from '../../lib/utils';
 import { resolveProductImageUrl } from '../../lib/product-image';
+import {
+  ProductDetailModal,
+  type ShopProduct,
+} from '../../modules/commerce/components/product-detail-modal';
 
 export interface ShopClientProps {
-  products: {
-    id: string;
-    title: string;
-    priceCents: number;
-    sku: string;
-    stockQuantity: number;
-    imageUrl: string | null;
-  }[];
+  products: ShopProduct[];
 }
 
 export function ShopClient({ products }: ShopClientProps) {
   const { addItem } = useCartStore();
   const [selectedSizes, setSelectedSizes] = useState<Record<string, string>>({});
+  const [selectedProduct, setSelectedProduct] = useState<ShopProduct | null>(null);
 
-  const handleAddToCart = (product: typeof products[number]) => {
+  const handleAddToCart = (product: ShopProduct, event?: React.MouseEvent) => {
+    event?.stopPropagation();
     const size = selectedSizes[product.id] ? ` (${selectedSizes[product.id]})` : '';
     addItem({
       id: product.id,
@@ -32,7 +31,8 @@ export function ShopClient({ products }: ShopClientProps) {
     });
   };
 
-  const handleSelectSize = (productId: string, size: string) => {
+  const handleSelectSize = (productId: string, size: string, event: React.MouseEvent) => {
+    event.stopPropagation();
     setSelectedSizes((prev) => ({
       ...prev,
       [productId]: size,
@@ -96,7 +96,16 @@ export function ShopClient({ products }: ShopClientProps) {
             return (
               <div
                 key={item.id}
-                className="group flex flex-col justify-between rounded-2xl border border-white/15 bg-[#1a1512] p-4 shadow-[0_20px_50px_rgba(0,0,0,0.35)] transition-all duration-300 hover:-translate-y-1 hover:border-primary/35 hover:bg-[#221c18] hover:shadow-[0_24px_60px_rgba(217,95,48,0.12)]"
+                role="button"
+                tabIndex={0}
+                onClick={() => setSelectedProduct(item)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    setSelectedProduct(item);
+                  }
+                }}
+                className="group flex cursor-pointer flex-col justify-between rounded-2xl border border-white/15 bg-[#1a1512] p-4 shadow-[0_20px_50px_rgba(0,0,0,0.35)] transition-all duration-300 hover:-translate-y-1 hover:border-primary/35 hover:bg-[#221c18] hover:shadow-[0_24px_60px_rgba(217,95,48,0.12)] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               >
                 <div className="space-y-5 text-left">
                   {/* Bright product stage so merch is fully visible */}
@@ -138,7 +147,8 @@ export function ShopClient({ products }: ShopClientProps) {
                           {sizes.map((s) => (
                             <button
                               key={s}
-                              onClick={() => handleSelectSize(item.id, s)}
+                              type="button"
+                              onClick={(event) => handleSelectSize(item.id, s, event)}
                               className={cn(
                                 'h-7 w-9 rounded-md font-mono text-[9px] font-bold border transition-all',
                                 activeSize === s 
@@ -161,7 +171,8 @@ export function ShopClient({ products }: ShopClientProps) {
                   </span>
                   
                   <button
-                    onClick={() => handleAddToCart(item)}
+                    type="button"
+                    onClick={(event) => handleAddToCart(item, event)}
                     disabled={item.stockQuantity === 0}
                     className="flex h-10 items-center gap-1.5 rounded-lg bg-primary px-5 text-[10px] font-bold uppercase tracking-wider text-white shadow-lg shadow-primary/20 transition hover:bg-primary/95 active:scale-98 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500 disabled:shadow-none"
                   >
@@ -174,6 +185,13 @@ export function ShopClient({ products }: ShopClientProps) {
           })
         )}
       </div>
+
+      {selectedProduct && (
+        <ProductDetailModal
+          product={selectedProduct}
+          onClose={() => setSelectedProduct(null)}
+        />
+      )}
     </div>
   );
 }

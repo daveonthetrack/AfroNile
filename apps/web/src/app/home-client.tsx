@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Play, Pause, ShoppingCart, Plus, Disc, Music } from 'lucide-react';
 import { EventRow, TicketStatus } from '../modules/commerce/components/event-row';
 import { cn } from '../lib/utils';
@@ -9,6 +9,10 @@ import { useCartStore } from '../modules/commerce/hooks/useCartStore';
 import { SignatureVinyl } from '../components/shared/signature-vinyl';
 import Link from 'next/link';
 import { resolveProductImageUrl } from '../lib/product-image';
+import {
+  ProductDetailModal,
+  type ShopProduct,
+} from '../modules/commerce/components/product-detail-modal';
 
 export interface HomeClientProps {
   artist: {
@@ -51,6 +55,7 @@ export interface HomeClientProps {
 export function HomeClient({ artist, albums, events, products }: HomeClientProps) {
   const { playTrack, playPlaylist, currentTrack, isPlaying, togglePlay } = useAudioStore();
   const { addItem } = useCartStore();
+  const [selectedProduct, setSelectedProduct] = useState<ShopProduct | null>(null);
 
   const merchItems = products.filter((p) => p.type === 'MERCHANDISE');
   const ticketProducts = products.filter((p) => p.type === 'TICKET_DIGITAL');
@@ -103,7 +108,8 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
     });
   };
 
-  const handleAddMerchToCart = (item: typeof merchItems[number]) => {
+  const handleAddMerchToCart = (item: typeof merchItems[number], event?: React.MouseEvent) => {
+    event?.stopPropagation();
     addItem({
       id: item.id,
       title: item.title,
@@ -464,7 +470,16 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
               merchItems.map((item) => (
                 <div
                   key={item.id}
-                  className="group flex flex-col justify-between rounded-2xl border border-white/20 bg-[#1f1915] p-4 shadow-[0_20px_50px_rgba(0,0,0,0.35)] transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:bg-[#2a221c] hover:shadow-[0_24px_60px_rgba(217,95,48,0.14)]"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setSelectedProduct(item)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      setSelectedProduct(item);
+                    }
+                  }}
+                  className="group flex cursor-pointer flex-col justify-between rounded-2xl border border-white/20 bg-[#1f1915] p-4 shadow-[0_20px_50px_rgba(0,0,0,0.35)] transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:bg-[#2a221c] hover:shadow-[0_24px_60px_rgba(217,95,48,0.14)] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                 >
                   <div className="space-y-5 text-left">
                     {/* Bright product stage — same treatment as /shop */}
@@ -503,7 +518,8 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
                       {formatPrice(item.priceCents)}
                     </span>
                     <button
-                      onClick={() => handleAddMerchToCart(item)}
+                      type="button"
+                      onClick={(event) => handleAddMerchToCart(item, event)}
                       disabled={item.stockQuantity === 0}
                       className="flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-5 text-[10px] font-bold uppercase tracking-wider text-white shadow-lg shadow-primary/25 transition hover:bg-primary/95 active:scale-98 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500 disabled:shadow-none"
                     >
@@ -517,6 +533,13 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
           </div>
         </section>
       </div>
+
+      {selectedProduct && (
+        <ProductDetailModal
+          product={selectedProduct}
+          onClose={() => setSelectedProduct(null)}
+        />
+      )}
     </div>
   );
 }
