@@ -64,11 +64,11 @@ async function main() {
   const defaultAdmin = await prisma.user.upsert({
     where: { email: 'admin@afronile.com' },
     update: {
-      passwordHash: '$2a$10$yTIWdSLSG6NiBQk3UB6S.e2hVnYXLtkNfbWUxRz1iP7kNWWfT8Hme',
+      passwordHash: '$2a$10$4gAGLan4QIk88TwRO.CXf.jPwHsNZAxfxd4JOYymRpcQyz5AE46qS',
     },
     create: {
       email: 'admin@afronile.com',
-      passwordHash: '$2a$10$yTIWdSLSG6NiBQk3UB6S.e2hVnYXLtkNfbWUxRz1iP7kNWWfT8Hme',
+      passwordHash: '$2a$10$4gAGLan4QIk88TwRO.CXf.jPwHsNZAxfxd4JOYymRpcQyz5AE46qS',
       roleId: adminRole.id,
     },
   });
