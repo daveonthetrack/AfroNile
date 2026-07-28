@@ -2,7 +2,8 @@ import { z } from 'zod';
 
 export const LoginSchema = z.object({
   email: z.string().email({ message: 'Invalid email address' }).min(3),
-  password: z.string().min(10, { message: 'Password must be at least 10 characters long' }),
+  // Login must accept existing credentials; strength rules apply only to registration.
+  password: z.string().min(1, { message: 'Password is required' }),
 });
 
 export const RegisterSchema = z.object({
