@@ -20,6 +20,7 @@ export function GlobalAudioPlayer() {
   const [mounted, setMounted] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [prevVolume, setPrevVolume] = useState(0.8);
+  const [playbackError, setPlaybackError] = useState<string | null>(null);
 
   const {
     currentTrack,
@@ -49,6 +50,7 @@ export function GlobalAudioPlayer() {
     if (currentTrack) {
       async function loadSecureTrack() {
         try {
+          setPlaybackError(null);
           const res = await fetch(`/api/audio/${currentTrack!.id}`);
           if (!res.ok) {
             const errData = await res.json();
@@ -64,7 +66,7 @@ export function GlobalAudioPlayer() {
           }
         } catch (err: any) {
           console.error('Failed to load secure audio track:', err);
-          alert(`Playback Error: ${err.message || 'This audio stream is currently unavailable.'}`);
+          setPlaybackError(err.message || 'This audio stream is currently unavailable.');
           setPlaying(false);
         }
       }
@@ -163,6 +165,7 @@ export function GlobalAudioPlayer() {
             <div className="ml-3 min-w-0">
               <h4 className="truncate text-xs font-bold text-white tracking-tight leading-none mb-1">{currentTrack.title}</h4>
               <p className="truncate text-[9px] font-semibold text-zinc-500 uppercase tracking-wider">{currentTrack.artistName}</p>
+              {playbackError ? <p className="truncate text-[9px] text-red-400">{playbackError}</p> : null}
             </div>
           </>
         ) : (
@@ -184,6 +187,7 @@ export function GlobalAudioPlayer() {
           <button 
             onClick={prevTrack} 
             disabled={!currentTrack}
+            aria-label="Previous track"
             className="text-zinc-500 hover:text-white disabled:opacity-20 disabled:cursor-not-allowed transition duration-200"
           >
             <SkipBack className="h-4.5 w-4.5" />
@@ -192,6 +196,7 @@ export function GlobalAudioPlayer() {
           <button
             onClick={togglePlay}
             disabled={!currentTrack}
+            aria-label={isPlaying ? 'Pause track' : 'Play track'}
             className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-black hover:scale-105 active:scale-95 disabled:opacity-20 disabled:hover:scale-100 disabled:cursor-not-allowed transition-all shadow-md"
           >
             {isPlaying ? (
@@ -204,6 +209,7 @@ export function GlobalAudioPlayer() {
           <button 
             onClick={nextTrack} 
             disabled={!currentTrack}
+            aria-label="Next track"
             className="text-zinc-500 hover:text-white disabled:opacity-20 disabled:cursor-not-allowed transition duration-200"
           >
             <SkipForward className="h-4.5 w-4.5" />
@@ -235,13 +241,14 @@ export function GlobalAudioPlayer() {
 
       {/* Right Section: Volume & Queue */}
       <div className="hidden sm:flex items-center justify-end gap-4 w-1/4">
-        <button className="text-zinc-500 hover:text-white transition md:block hidden">
+        <button aria-label="Queue" className="text-zinc-500 hover:text-white transition md:block hidden">
           <ListMusic className="h-4 w-4" />
         </button>
 
         <div className="flex items-center gap-2 max-w-[100px] w-full">
           <button 
             onClick={toggleMute}
+            aria-label={isMuted || volume === 0 ? 'Unmute' : 'Mute'}
             className="text-zinc-500 hover:text-white transition"
           >
             {isMuted || volume === 0 ? (

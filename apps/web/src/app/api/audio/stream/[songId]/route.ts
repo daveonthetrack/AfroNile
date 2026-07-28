@@ -86,7 +86,9 @@ export async function GET(
           'Content-Length': chunkSize.toString(),
           'Content-Range': `bytes ${start}-${end}/${fileSize}`,
           'Accept-Ranges': 'bytes',
+          'Content-Disposition': 'inline; filename="stream.mp3"',
           'Cache-Control': 'private, no-store',
+          'X-Content-Type-Options': 'nosniff',
         },
       });
     }
@@ -100,7 +102,9 @@ export async function GET(
         'Content-Type': 'audio/mpeg',
         'Content-Length': fileSize.toString(),
         'Accept-Ranges': 'bytes',
+        'Content-Disposition': 'inline; filename="stream.mp3"',
         'Cache-Control': 'private, no-store',
+        'X-Content-Type-Options': 'nosniff',
       },
     });
   } catch (error: unknown) {

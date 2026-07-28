@@ -15,14 +15,36 @@ const fontSans = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://afronile.live'),
   title: 'AfroNile | Official Artist Platform',
   description: 'Step into the sound. Access exclusive albums, cryptographic digital tickets, VIP experiences, and artist merchandise with zero middle-men.',
+  alternates: {
+    canonical: '/',
+  },
+  icons: {
+    icon: '/favicon.ico',
+    apple: '/favicon.ico',
+    shortcut: '/favicon.ico',
+  },
+  openGraph: {
+    title: 'AfroNile | Official Artist Platform',
+    description: 'Step into the sound. Access exclusive albums, cryptographic digital tickets, VIP experiences, and artist merchandise with zero middle-men.',
+    url: '/',
+    siteName: 'AfroNile',
+    images: [{ url: '/Hero.jpg', width: 1200, height: 630, alt: 'AfroNile Hero' }],
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'AfroNile | Official Artist Platform',
+    description: 'Step into the sound. Access exclusive albums, cryptographic digital tickets, VIP experiences, and artist merchandise with zero middle-men.',
+    images: ['/Hero.jpg'],
+  },
 };
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
 };
 
 export default async function RootLayout({

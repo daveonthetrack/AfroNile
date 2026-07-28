@@ -15,7 +15,8 @@ export async function GET(req: NextRequest) {
             where: {
               AND: [
                 { comment: { not: null } },
-                { comment: { not: '' } }
+                { comment: { not: '' } },
+                { stripeSessionId: { not: null } },
               ]
             },
             orderBy: { createdAt: 'desc' },

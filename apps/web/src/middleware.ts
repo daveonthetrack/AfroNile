@@ -7,14 +7,18 @@ import { rateLimiter } from './lib/rate-limit';
 const SECURITY_HEADERS = {
   'Content-Security-Policy': 
     "default-src 'self'; " +
-    "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://js.stripe.com https://checkout.stripe.com; " +
+    "base-uri 'self'; " +
+    "frame-ancestors 'self'; " +
+    "form-action 'self' https://checkout.stripe.com; " +
+    "script-src 'self' 'unsafe-inline' https://js.stripe.com https://checkout.stripe.com; " +
     "connect-src 'self' https://api.stripe.com https://checkout.stripe.com wss://*.vercel.com; " +
     "frame-src 'self' https://js.stripe.com https://checkout.stripe.com https://hooks.stripe.com; " +
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
     "font-src 'self' https://fonts.gstatic.com; " +
-    "img-src 'self' data: https://*.stripe.com https://images.unsplash.com; " +
+    "img-src 'self' data: blob: https://*.stripe.com https://images.unsplash.com; " +
     "media-src 'self'; " +
-    "object-src 'none';",
+    "object-src 'none'; " +
+    "upgrade-insecure-requests;",
   'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
   'X-Frame-Options': 'SAMEORIGIN',
   'X-Content-Type-Options': 'nosniff',
@@ -106,13 +110,6 @@ export async function middleware(req: NextRequest) {
 
 export const config = {
   matcher: [
-    '/audio/:path*',
-    '/verify/:path*',
-    '/admin/:path*',
-    '/api/auth/login',
-    '/api/auth/register',
-    '/api/tickets/verify',
-    '/api/checkout',
-    '/api/live/support',
+    '/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml).*)',
   ],
 };

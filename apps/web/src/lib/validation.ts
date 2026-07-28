@@ -2,12 +2,17 @@ import { z } from 'zod';
 
 export const LoginSchema = z.object({
   email: z.string().email({ message: 'Invalid email address' }).min(3),
-  password: z.string().min(6, { message: 'Password must be at least 6 characters long' }),
+  password: z.string().min(10, { message: 'Password must be at least 10 characters long' }),
 });
 
 export const RegisterSchema = z.object({
   email: z.string().email({ message: 'Invalid email address' }).min(3),
-  password: z.string().min(6, { message: 'Password must be at least 6 characters long' }),
+  password: z
+    .string()
+    .min(10, { message: 'Password must be at least 10 characters long' })
+    .regex(/[A-Z]/, { message: 'Password must include at least one uppercase letter' })
+    .regex(/[a-z]/, { message: 'Password must include at least one lowercase letter' })
+    .regex(/[0-9]/, { message: 'Password must include at least one number' }),
 });
 
 export const CheckoutCartSchema = z.object({
@@ -33,7 +38,11 @@ export const TippingSchema = z.object({
     (val) => (typeof val === 'string' && val.trim() === '' ? null : val),
     z.string().max(500, { message: 'Comment cannot exceed 500 characters' }).nullable().optional()
   ),
-  amountCents: z.number().int().positive({ message: 'Amount must be greater than zero' }),
+  amountCents: z
+    .number()
+    .int()
+    .positive({ message: 'Amount must be greater than zero' })
+    .max(100000, { message: 'Amount exceeds the allowed maximum' }),
 });
 
 export const TicketVerifySchema = z.object({

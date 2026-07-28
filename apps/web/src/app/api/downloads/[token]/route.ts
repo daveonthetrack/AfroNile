@@ -1,24 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@repo/database';
-import { existsSync, createReadStream, statSync } from 'fs';
-import { join } from 'path';
-import { Readable } from 'stream';
 
 export const dynamic = 'force-dynamic';
 
-function resolveAudioFilePath(audioUrl: string): string | null {
-  if (!audioUrl.startsWith('/audio/')) {
-    return null;
-  }
-
-  const relativePath = audioUrl.replace(/^\//, '');
-  const absolutePath = join(process.cwd(), 'public', relativePath);
-
-  if (!absolutePath.startsWith(join(process.cwd(), 'public', 'audio'))) {
-    return null;
-  }
-
-  return existsSync(absolutePath) ? absolutePath : null;
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 export async function GET(
@@ -29,10 +20,9 @@ export async function GET(
     const { token } = params;
 
     if (!token) {
-      return new NextResponse('Download token is required.', { status: 400 });
+      return new NextResponse('Vault token is required.', { status: 400 });
     }
 
-    // Retrieve download record from database
     const downloadRecord = await prisma.download.findUnique({
       where: { downloadToken: token },
       include: {
@@ -42,77 +32,55 @@ export async function GET(
     });
 
     if (!downloadRecord) {
-      return renderErrorPage('INVALID_TOKEN', 'The download link is invalid or does not exist.');
+      return renderErrorPage('INVALID_TOKEN', 'The vault link is invalid or does not exist.');
     }
 
     if (downloadRecord.expiresAt < new Date()) {
-      return renderErrorPage('EXPIRED_LINK', 'This digital download link has expired (valid for 30 days post-purchase).');
+      return renderErrorPage('EXPIRED_LINK', 'This vault link has expired (valid for 30 days post-purchase).');
     }
 
     const albumId = downloadRecord.product.sku.replace('ALBUM_', '');
     const { searchParams } = new URL(req.url);
     const songId = searchParams.get('songId');
 
-    // Case 1: Serving file download stream for a specific song ID
+    // Hard-block raw song downloads; platform is streaming-only.
     if (songId) {
-      const song = await prisma.song.findFirst({
-        where: { id: songId, albumId },
-      });
-
-      if (!song) {
-        return new NextResponse('Requested song not found in this album vault.', { status: 404 });
-      }
-
-      const filePath = resolveAudioFilePath(song.audioUrl);
-      if (!filePath) {
-        return new NextResponse('Audio asset file not found on server storage.', { status: 404 });
-      }
-
-      const fileStat = statSync(filePath);
-      const stream = createReadStream(filePath);
-      const webStream = Readable.toWeb(stream) as ReadableStream;
-
-      // Log a download audit analytics event
       await prisma.analyticsEvent.create({
         data: {
-          eventType: 'DIGITAL_DOWNLOAD',
+          eventType: 'DIGITAL_DOWNLOAD_BLOCKED',
           userId: downloadRecord.userId,
           details: JSON.stringify({
             productId: downloadRecord.productId,
             songId,
-            songTitle: song.title,
           }),
         },
       });
 
-      const sanitizedFilename = song.title.replace(/[^a-zA-Z0-9-_ ]/g, '') || 'Track';
-
-      return new NextResponse(webStream, {
-        status: 200,
-        headers: {
-          'Content-Type': 'audio/mpeg',
-          'Content-Length': fileStat.size.toString(),
-          'Content-Disposition': `attachment; filename="${sanitizedFilename}.mp3"`,
-          'Cache-Control': 'private, no-store',
+      return NextResponse.json(
+        {
+          error: 'DOWNLOADS_DISABLED',
+          message: 'Direct song downloads are disabled. Use the streaming player instead.',
+          streamPath: '/music',
         },
-      });
+        { status: 403 }
+      );
     }
 
-    // Case 2: Render a gorgeous, customer-facing digital download index webpage
     const songs = await prisma.song.findMany({
       where: { albumId },
       orderBy: { trackNumber: 'asc' },
     });
 
-    return renderDownloadPage(downloadRecord.product.title, songs, token, downloadRecord.user.email);
-
+    return renderVaultPage(downloadRecord.product.title, songs, token, downloadRecord.user.email);
   } catch (error) {
-    console.error('Digital download retrieval error:', error);
-    return new NextResponse('Internal server error processing download.', { status: 500 });
+    console.error('Digital vault retrieval error:', error);
+    return new NextResponse('Internal server error processing vault.', { status: 500 });
   }
 }
 
 function renderErrorPage(code: string, message: string) {
+  const safeCode = escapeHtml(code);
+  const safeMessage = escapeHtml(message);
   const html = `
     <!DOCTYPE html>
     <html lang="en">
@@ -185,34 +153,39 @@ function renderErrorPage(code: string, message: string) {
       <div class="card">
         <div class="icon">⚠️</div>
         <h1>ACCESS BLOCKED</h1>
-        <p>${message}</p>
-        <div style="font-size: 9px; color: #555; font-family: monospace; margin-bottom: 20px;">Code: ${code}</div>
+        <p>${safeMessage}</p>
+        <div style="font-size: 9px; color: #555; font-family: monospace; margin-bottom: 20px;">Code: ${safeCode}</div>
         <a href="/shop" class="btn">Return to Boutique</a>
       </div>
     </body>
     </html>
   `;
   return new NextResponse(html, {
-    headers: { 'Content-Type': 'text/html' },
+    headers: { 'Content-Type': 'text/html', 'X-Content-Type-Options': 'nosniff' },
   });
 }
 
-function renderDownloadPage(albumTitle: string, songs: any[], token: string, userEmail: string) {
+function renderVaultPage(albumTitle: string, songs: any[], token: string, userEmail: string) {
+  const safeAlbumTitle = escapeHtml(albumTitle);
+  const safeUserEmail = escapeHtml(userEmail);
   const songRows = songs
-    .map(
-      (song) => `
+    .map((song) => {
+      const safeTrackNumber = escapeHtml(String(song.trackNumber).padStart(2, '0'));
+      const safeTrackTitle = escapeHtml(song.title);
+      const streamPath = `/music?song=${encodeURIComponent(song.id)}&vault=${encodeURIComponent(token)}`;
+      return `
     <div class="track-row">
       <div class="track-info">
-        <span class="track-num">${String(song.trackNumber).padStart(2, '0')}</span>
-        <span class="track-title">${song.title}</span>
+        <span class="track-num">${safeTrackNumber}</span>
+        <span class="track-title">${safeTrackTitle}</span>
       </div>
-      <a href="/api/downloads/${token}?songId=${song.id}" class="dl-btn">
-        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        <span>Download</span>
+      <a href="${streamPath}" class="dl-btn">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <span>Stream</span>
       </a>
     </div>
-  `
-    )
+  `;
+    })
     .join('');
 
   const html = `
@@ -221,7 +194,7 @@ function renderDownloadPage(albumTitle: string, songs: any[], token: string, use
     <head>
       <meta charset="UTF-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <title>Digital Download Vault | ${albumTitle}</title>
+      <title>Digital Vault | ${safeAlbumTitle}</title>
       <style>
         body {
           background-color: #070707;
@@ -370,22 +343,20 @@ function renderDownloadPage(albumTitle: string, songs: any[], token: string, use
       <div class="container">
         <div class="header">
           <div class="badge">SECURE DIGITAL VAULT</div>
-          <h1>${albumTitle}</h1>
-          <div class="meta">Licensed to: <span>${userEmail}</span></div>
+          <h1>${safeAlbumTitle}</h1>
+          <div class="meta">Licensed to: <span>${safeUserEmail}</span></div>
         </div>
-        
         <div class="tracklist">
           ${songRows}
         </div>
-        
         <div class="footer">
-          AfroNile Independent Distribution &bull; Secure Tokenized Asset Link
+          AfroNile Independent Distribution &bull; Streaming Only
         </div>
       </div>
     </body>
     </html>
   `;
   return new NextResponse(html, {
-    headers: { 'Content-Type': 'text/html' },
+    headers: { 'Content-Type': 'text/html', 'X-Content-Type-Options': 'nosniff' },
   });
 }
