@@ -12,7 +12,7 @@ const SECURITY_HEADERS = {
     "form-action 'self' https://checkout.stripe.com; " +
     "script-src 'self' 'unsafe-inline' https://js.stripe.com https://checkout.stripe.com; " +
     "connect-src 'self' https://api.stripe.com https://checkout.stripe.com wss://*.vercel.com; " +
-    "frame-src 'self' https://js.stripe.com https://checkout.stripe.com https://hooks.stripe.com; " +
+    "frame-src 'self' https://js.stripe.com https://checkout.stripe.com https://hooks.stripe.com https://www.youtube-nocookie.com https://www.youtube.com; " +
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
     "font-src 'self' https://fonts.gstatic.com; " +
     "img-src 'self' data: blob: https://*.stripe.com https://images.unsplash.com; " +

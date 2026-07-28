@@ -27,6 +27,8 @@ import {
   ChevronLeft,
   LogOut,
   ExternalLink,
+  Disc,
+  ListMusic,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import {
@@ -122,12 +124,14 @@ export default function AdminDashboardClient() {
   const [tickets, setTickets] = useState<TicketRecord[]>([]);
   const [timeSeries, setTimeSeries] = useState<ChartDataPoint[]>([]);
   
-  const [activeTab, setActiveTab] = useState<'overview' | 'orders' | 'donations' | 'inventory' | 'tickets' | 'events' | 'news'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'orders' | 'donations' | 'inventory' | 'tickets' | 'events' | 'news' | 'albums' | 'songs'>('overview');
   const [searchQuery, setSearchQuery] = useState('');
 
   // Tour Events & News States
   const [events, setEvents] = useState<any[]>([]);
   const [news, setNews] = useState<any[]>([]);
+  const [albums, setAlbums] = useState<any[]>([]);
+  const [songs, setSongs] = useState<any[]>([]);
 
   // Product Modals
   const [showProductModal, setShowProductModal] = useState(false);
@@ -141,6 +145,7 @@ export default function AdminDashboardClient() {
     imageUrl: '',
   });
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadingAudio, setUploadingAudio] = useState(false);
 
   // Event Modals
   const [showEventModal, setShowEventModal] = useState(false);
@@ -161,6 +166,27 @@ export default function AdminDashboardClient() {
     bodyHtml: '',
     type: 'NEWS',
     publishedAt: ''
+  });
+
+  // Album Modals
+  const [showAlbumModal, setShowAlbumModal] = useState(false);
+  const [editingAlbum, setEditingAlbum] = useState<any | null>(null);
+  const [albumForm, setAlbumForm] = useState({
+    title: '',
+    priceCents: 1999,
+    releaseDate: '',
+    coverImageUrl: '',
+  });
+
+  // Song Modals
+  const [showSongModal, setShowSongModal] = useState(false);
+  const [editingSong, setEditingSong] = useState<any | null>(null);
+  const [songForm, setSongForm] = useState({
+    albumId: '',
+    title: '',
+    trackNumber: 1,
+    audioUrl: '',
+    durationSeconds: 180,
   });
   
   // Advanced filters
@@ -229,6 +255,8 @@ export default function AdminDashboardClient() {
       setTickets(data.tickets || []);
       setEvents(data.events || []);
       setNews(data.news || []);
+      setAlbums(data.albums || []);
+      setSongs(data.songs || []);
       setTimeSeries(data.timeSeries || []);
     } catch (err: any) {
       setError(err.message || 'An unexpected error occurred.');
@@ -429,6 +457,17 @@ export default function AdminDashboardClient() {
     n.bodyHtml.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const filteredAlbums = albums.filter(a =>
+    a.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (a.artistName || '').toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const filteredSongs = songs.filter(s =>
+    s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (s.albumTitle || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (s.audioUrl || '').toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
   // Scan Rate Calculations
   const scanRate = metrics && metrics.totalTickets > 0 
     ? Math.round((metrics.scannedTickets / metrics.totalTickets) * 100) 
@@ -507,9 +546,10 @@ export default function AdminDashboardClient() {
     try {
       const formData = new FormData();
       formData.append('file', file);
+      formData.append('kind', 'image');
       const res = await fetch('/api/admin/upload', { method: 'POST', body: formData });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Upload failed');
+      if (!res.ok) throw new Error(data.message || data.error || 'Upload failed');
       setProductForm((prev) => ({ ...prev, imageUrl: data.url }));
       triggerQuickAction('Product image uploaded.');
     } catch (err: any) {
@@ -698,6 +738,171 @@ export default function AdminDashboardClient() {
     }
   };
 
+  const handleOpenAlbumModal = (album: any | null) => {
+    if (album) {
+      setEditingAlbum(album);
+      setAlbumForm({
+        title: album.title,
+        priceCents: album.priceCents,
+        releaseDate: new Date(album.releaseDate).toISOString().slice(0, 10),
+        coverImageUrl: album.coverImageUrl || '',
+      });
+    } else {
+      setEditingAlbum(null);
+      setAlbumForm({
+        title: '',
+        priceCents: 1999,
+        releaseDate: new Date().toISOString().slice(0, 10),
+        coverImageUrl: '',
+      });
+    }
+    setShowAlbumModal(true);
+  };
+
+  const handleAlbumCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingImage(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('kind', 'image');
+      const res = await fetch('/api/admin/upload', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || data.error || 'Upload failed');
+      setAlbumForm((prev) => ({ ...prev, coverImageUrl: data.url }));
+      triggerQuickAction('Album cover uploaded.');
+    } catch (err: any) {
+      alert(err.message || 'Cover upload failed.');
+    } finally {
+      setUploadingImage(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleAlbumSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const isEditing = !!editingAlbum;
+      const res = await fetch('/api/admin/albums', {
+        method: isEditing ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(isEditing ? { id: editingAlbum.id, ...albumForm } : albumForm),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.message || data.error || 'Request failed.');
+      }
+      triggerQuickAction(isEditing ? 'Album updated successfully!' : 'Album created successfully!');
+      setShowAlbumModal(false);
+      await fetchStats(true);
+    } catch (err: any) {
+      alert(`Error: ${err.message}`);
+    }
+  };
+
+  const handleDeleteAlbum = async (id: string) => {
+    if (!confirm('Delete this album and all of its songs?')) return;
+    try {
+      const res = await fetch(`/api/admin/albums?id=${id}`, { method: 'DELETE' });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.message || data.error || 'Failed to delete.');
+      }
+      triggerQuickAction('Album deleted successfully.');
+      await fetchStats(true);
+    } catch (err: any) {
+      alert(`Error: ${err.message}`);
+    }
+  };
+
+  const handleOpenSongModal = (song: any | null, defaultAlbumId?: string) => {
+    if (song) {
+      setEditingSong(song);
+      setSongForm({
+        albumId: song.albumId,
+        title: song.title,
+        trackNumber: song.trackNumber,
+        audioUrl: song.audioUrl,
+        durationSeconds: song.durationSeconds,
+      });
+    } else {
+      const fallbackAlbumId = defaultAlbumId || albums[0]?.id || '';
+      setEditingSong(null);
+      setSongForm({
+        albumId: fallbackAlbumId,
+        title: '',
+        trackNumber: (songs.filter((s) => s.albumId === fallbackAlbumId).length || 0) + 1,
+        audioUrl: '',
+        durationSeconds: 180,
+      });
+    }
+    setShowSongModal(true);
+  };
+
+  const handleSongAudioUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingAudio(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('kind', 'audio');
+      const res = await fetch('/api/admin/upload', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || data.error || 'Upload failed');
+      setSongForm((prev) => ({ ...prev, audioUrl: data.url }));
+      triggerQuickAction('Audio file uploaded.');
+    } catch (err: any) {
+      alert(err.message || 'Audio upload failed.');
+    } finally {
+      setUploadingAudio(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleSongSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const isEditing = !!editingSong;
+      const res = await fetch('/api/admin/songs', {
+        method: isEditing ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(isEditing ? { id: editingSong.id, ...songForm } : songForm),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.message || data.error || 'Request failed.');
+      }
+      triggerQuickAction(isEditing ? 'Song updated successfully!' : 'Song created successfully!');
+      setShowSongModal(false);
+      await fetchStats(true);
+    } catch (err: any) {
+      alert(`Error: ${err.message}`);
+    }
+  };
+
+  const handleDeleteSong = async (id: string) => {
+    if (!confirm('Delete this song?')) return;
+    try {
+      const res = await fetch(`/api/admin/songs?id=${id}`, { method: 'DELETE' });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.message || data.error || 'Failed to delete.');
+      }
+      triggerQuickAction('Song deleted successfully.');
+      await fetchStats(true);
+    } catch (err: any) {
+      alert(`Error: ${err.message}`);
+    }
+  };
+
+  const formatDuration = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
   const chartWidth = 600;
   const chartHeight = 220;
   const salesChartInfo = buildSvgPath(timeSeries, 'sales', chartWidth, chartHeight);
@@ -707,6 +912,8 @@ export default function AdminDashboardClient() {
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'orders', label: 'Orders', icon: ShoppingBag, count: filteredOrders.length },
     { id: 'donations', label: 'Contributions', icon: HeartHandshake, count: filteredDonations.length },
+    { id: 'albums', label: 'Albums', icon: Disc, count: filteredAlbums.length },
+    { id: 'songs', label: 'Songs', icon: ListMusic, count: filteredSongs.length },
     { id: 'inventory', label: 'Products', icon: Sliders },
     { id: 'tickets', label: 'Tickets', icon: Ticket, count: filteredTickets.filter(t => !t.isScanned).length },
     { id: 'events', label: 'Events', icon: Calendar },
@@ -717,6 +924,8 @@ export default function AdminDashboardClient() {
     overview: 'Overview',
     orders: 'Orders',
     donations: 'Contributions',
+    albums: 'Albums',
+    songs: 'Songs',
     inventory: 'Products',
     tickets: 'Tickets',
     events: 'Events',
@@ -1202,7 +1411,7 @@ export default function AdminDashboardClient() {
 
           {activeTab !== 'overview' && (
             <AdminFilterBar title={tabTitles[activeTab]}>
-              {activeTab !== 'inventory' && activeTab !== 'tickets' && (
+              {activeTab !== 'inventory' && activeTab !== 'tickets' && activeTab !== 'albums' && activeTab !== 'songs' && (
                 <div className="flex items-center gap-2 rounded-lg border border-white/[0.08] bg-[#0c0a09] px-3">
                   <Calendar className="h-3.5 w-3.5 text-zinc-500" />
                   <AdminSelect
@@ -1239,6 +1448,24 @@ export default function AdminDashboardClient() {
                 <AdminButton variant="primary" onClick={() => handleOpenProductModal(null)}>
                   <Plus className="h-4 w-4" />
                   New product
+                </AdminButton>
+              )}
+
+              {activeTab === 'albums' && (
+                <AdminButton variant="primary" onClick={() => handleOpenAlbumModal(null)}>
+                  <Plus className="h-4 w-4" />
+                  New album
+                </AdminButton>
+              )}
+
+              {activeTab === 'songs' && (
+                <AdminButton
+                  variant="primary"
+                  onClick={() => handleOpenSongModal(null)}
+                  disabled={albums.length === 0}
+                >
+                  <Plus className="h-4 w-4" />
+                  New song
                 </AdminButton>
               )}
 
@@ -1531,6 +1758,130 @@ export default function AdminDashboardClient() {
                   >
                     Next
                   </AdminButton>
+                </div>
+              </AdminTableShell>
+            )}
+
+            {/* Tab: Albums */}
+            {activeTab === 'albums' && (
+              <AdminTableShell>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className={adminTableHeadClass}>
+                        <th className="px-6 py-4">Cover</th>
+                        <th className="px-6 py-4">Title</th>
+                        <th className="px-6 py-4">Release</th>
+                        <th className="px-6 py-4 text-right">Price</th>
+                        <th className="px-6 py-4 text-right">Tracks</th>
+                        <th className="px-6 py-4 text-center">Controls</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-800 text-xs text-zinc-300">
+                      {filteredAlbums.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="px-6 py-12 text-center text-zinc-500 italic font-mono">No albums found.</td>
+                        </tr>
+                      ) : (
+                        filteredAlbums.map((album) => (
+                          <tr key={album.id} className={adminTableRowClass}>
+                            <td className="px-6 py-4">
+                              {album.coverImageUrl ? (
+                                <img src={album.coverImageUrl} alt="" className="h-10 w-10 rounded object-cover border border-white/10" />
+                              ) : (
+                                <div className="h-10 w-10 rounded bg-zinc-900 border border-white/10" />
+                              )}
+                            </td>
+                            <td className="px-6 py-4">
+                              <p className="font-semibold text-white">{album.title}</p>
+                              <p className="text-[10px] text-zinc-500">{album.artistName}</p>
+                            </td>
+                            <td className="px-6 py-4 text-zinc-400 font-mono">{new Date(album.releaseDate).toLocaleDateString()}</td>
+                            <td className="px-6 py-4 text-right font-semibold text-white tabular-nums">{formatCents(album.priceCents)}</td>
+                            <td className="px-6 py-4 text-right text-zinc-400">{album.songCount}</td>
+                            <td className="px-6 py-4">
+                              <div className="flex items-center justify-center gap-2">
+                                <button
+                                  onClick={() => handleOpenSongModal(null, album.id)}
+                                  className="p-1 hover:bg-zinc-950 rounded text-zinc-400 hover:text-primary transition cursor-pointer"
+                                  title="Add song"
+                                >
+                                  <Plus className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  onClick={() => handleOpenAlbumModal(album)}
+                                  className="p-1 hover:bg-zinc-950 rounded text-zinc-400 hover:text-white transition cursor-pointer"
+                                >
+                                  <Edit className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteAlbum(album.id)}
+                                  className="p-1 hover:bg-zinc-950 rounded text-zinc-400 hover:text-red-400 transition cursor-pointer"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </AdminTableShell>
+            )}
+
+            {/* Tab: Songs */}
+            {activeTab === 'songs' && (
+              <AdminTableShell>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className={adminTableHeadClass}>
+                        <th className="px-6 py-4">#</th>
+                        <th className="px-6 py-4">Title</th>
+                        <th className="px-6 py-4">Album</th>
+                        <th className="px-6 py-4">Audio Path</th>
+                        <th className="px-6 py-4 text-right">Duration</th>
+                        <th className="px-6 py-4 text-center">Controls</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-800 text-xs text-zinc-300">
+                      {filteredSongs.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="px-6 py-12 text-center text-zinc-500 italic font-mono">
+                            {albums.length === 0 ? 'Create an album before adding songs.' : 'No songs found.'}
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredSongs.map((song) => (
+                          <tr key={song.id} className={adminTableRowClass}>
+                            <td className="px-6 py-4 font-mono text-zinc-500">{song.trackNumber}</td>
+                            <td className="px-6 py-4 font-semibold text-white">{song.title}</td>
+                            <td className="px-6 py-4 text-zinc-400">{song.albumTitle}</td>
+                            <td className="px-6 py-4 font-mono text-[10px] text-zinc-500 max-w-[220px] truncate">{song.audioUrl}</td>
+                            <td className="px-6 py-4 text-right tabular-nums text-zinc-400">{formatDuration(song.durationSeconds)}</td>
+                            <td className="px-6 py-4">
+                              <div className="flex items-center justify-center gap-2">
+                                <button
+                                  onClick={() => handleOpenSongModal(song)}
+                                  className="p-1 hover:bg-zinc-950 rounded text-zinc-400 hover:text-white transition cursor-pointer"
+                                >
+                                  <Edit className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteSong(song.id)}
+                                  className="p-1 hover:bg-zinc-950 rounded text-zinc-400 hover:text-red-400 transition cursor-pointer"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
                 </div>
               </AdminTableShell>
             )}
@@ -2117,6 +2468,177 @@ export default function AdminDashboardClient() {
                   {editingNews ? 'Update News Post' : 'Create News Post'}
                 </button>
               </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {showAlbumModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md space-y-4 rounded-xl border border-white/[0.08] bg-[#141210] p-6 shadow-2xl animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
+              <h3 className="text-sm font-semibold text-white">
+                {editingAlbum ? 'Edit album' : 'New album'}
+              </h3>
+              <button
+                onClick={() => setShowAlbumModal(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white/[0.04] hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleAlbumSubmit} className="space-y-4 text-sm">
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">Title</label>
+                <input
+                  type="text"
+                  required
+                  value={albumForm.title}
+                  onChange={(e) => setAlbumForm((prev) => ({ ...prev, title: e.target.value }))}
+                  className="h-10 w-full rounded-lg border border-white/[0.08] bg-[#0c0a09] px-3 text-white focus:border-primary/40 focus:outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">Price (cents)</label>
+                  <input
+                    type="number"
+                    required
+                    min={0}
+                    value={albumForm.priceCents}
+                    onChange={(e) => setAlbumForm((prev) => ({ ...prev, priceCents: parseInt(e.target.value) || 0 }))}
+                    className="h-10 w-full rounded-lg border border-white/[0.08] bg-[#0c0a09] px-3 text-white focus:border-primary/40 focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">Release date</label>
+                  <input
+                    type="date"
+                    required
+                    value={albumForm.releaseDate}
+                    onChange={(e) => setAlbumForm((prev) => ({ ...prev, releaseDate: e.target.value }))}
+                    className="h-10 w-full rounded-lg border border-white/[0.08] bg-[#0c0a09] px-3 text-white focus:border-primary/40 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">Cover image</label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    required
+                    value={albumForm.coverImageUrl}
+                    onChange={(e) => setAlbumForm((prev) => ({ ...prev, coverImageUrl: e.target.value }))}
+                    placeholder="/nile_waves_album_art.jpg"
+                    className="h-10 flex-1 rounded-lg border border-white/[0.08] bg-[#0c0a09] px-3 text-white focus:border-primary/40 focus:outline-none"
+                  />
+                  <label className="inline-flex h-10 cursor-pointer items-center rounded-lg border border-white/[0.08] bg-[#0c0a09] px-3 text-xs font-medium text-zinc-300 transition hover:text-white">
+                    {uploadingImage ? '...' : 'Upload'}
+                    <input type="file" accept="image/*" onChange={handleAlbumCoverUpload} disabled={uploadingImage} className="hidden" />
+                  </label>
+                </div>
+              </div>
+
+              <button type="submit" className="h-11 w-full rounded-lg bg-primary text-sm font-semibold text-white transition hover:bg-primary/90">
+                {editingAlbum ? 'Update album' : 'Create album'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {showSongModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md space-y-4 rounded-xl border border-white/[0.08] bg-[#141210] p-6 shadow-2xl animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
+              <h3 className="text-sm font-semibold text-white">
+                {editingSong ? 'Edit song' : 'New song'}
+              </h3>
+              <button
+                onClick={() => setShowSongModal(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white/[0.04] hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSongSubmit} className="space-y-4 text-sm">
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">Album</label>
+                <select
+                  required
+                  value={songForm.albumId}
+                  onChange={(e) => setSongForm((prev) => ({ ...prev, albumId: e.target.value }))}
+                  className="h-10 w-full rounded-lg border border-white/[0.08] bg-[#0c0a09] px-3 text-white focus:border-primary/40 focus:outline-none"
+                >
+                  <option value="" disabled>Select album</option>
+                  {albums.map((album) => (
+                    <option key={album.id} value={album.id}>{album.title}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">Title</label>
+                <input
+                  type="text"
+                  required
+                  value={songForm.title}
+                  onChange={(e) => setSongForm((prev) => ({ ...prev, title: e.target.value }))}
+                  className="h-10 w-full rounded-lg border border-white/[0.08] bg-[#0c0a09] px-3 text-white focus:border-primary/40 focus:outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">Track #</label>
+                  <input
+                    type="number"
+                    required
+                    min={1}
+                    value={songForm.trackNumber}
+                    onChange={(e) => setSongForm((prev) => ({ ...prev, trackNumber: parseInt(e.target.value) || 1 }))}
+                    className="h-10 w-full rounded-lg border border-white/[0.08] bg-[#0c0a09] px-3 text-white focus:border-primary/40 focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">Duration (sec)</label>
+                  <input
+                    type="number"
+                    required
+                    min={1}
+                    value={songForm.durationSeconds}
+                    onChange={(e) => setSongForm((prev) => ({ ...prev, durationSeconds: parseInt(e.target.value) || 1 }))}
+                    className="h-10 w-full rounded-lg border border-white/[0.08] bg-[#0c0a09] px-3 text-white focus:border-primary/40 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">Audio file</label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    required
+                    value={songForm.audioUrl}
+                    onChange={(e) => setSongForm((prev) => ({ ...prev, audioUrl: e.target.value }))}
+                    placeholder="/audio/track.mp3"
+                    className="h-10 flex-1 rounded-lg border border-white/[0.08] bg-[#0c0a09] px-3 font-mono text-xs text-white focus:border-primary/40 focus:outline-none"
+                  />
+                  <label className="inline-flex h-10 cursor-pointer items-center rounded-lg border border-white/[0.08] bg-[#0c0a09] px-3 text-xs font-medium text-zinc-300 transition hover:text-white">
+                    {uploadingAudio ? '...' : 'Upload'}
+                    <input type="file" accept="audio/mpeg,audio/mp3,audio/wav,audio/mp4,audio/m4a,.mp3,.wav,.m4a" onChange={handleSongAudioUpload} disabled={uploadingAudio} className="hidden" />
+                  </label>
+                </div>
+                <p className="text-[11px] text-zinc-500">Must be under /audio/ for streaming to work.</p>
+              </div>
+
+              <button type="submit" className="h-11 w-full rounded-lg bg-primary text-sm font-semibold text-white transition hover:bg-primary/90">
+                {editingSong ? 'Update song' : 'Create song'}
+              </button>
             </form>
           </div>
         </div>

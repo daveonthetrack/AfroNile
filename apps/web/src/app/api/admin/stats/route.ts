@@ -283,6 +283,21 @@ export async function GET(req: NextRequest) {
       orderBy: { publishedAt: 'desc' }
     });
 
+    const albumsList = await prisma.album.findMany({
+      orderBy: { releaseDate: 'desc' },
+      include: {
+        artist: { select: { stageName: true } },
+        _count: { select: { songs: true } },
+      },
+    });
+
+    const songsList = await prisma.song.findMany({
+      orderBy: [{ albumId: 'asc' }, { trackNumber: 'asc' }],
+      include: {
+        album: { select: { id: true, title: true } },
+      },
+    });
+
     // n. Tickets List (limit 100)
     const ticketsList = await prisma.ticket.findMany({
       take: 100,
@@ -459,6 +474,24 @@ export async function GET(req: NextRequest) {
         bodyHtml: n.bodyHtml,
         type: n.type,
         publishedAt: n.publishedAt
+      })),
+      albums: albumsList.map(a => ({
+        id: a.id,
+        title: a.title,
+        priceCents: a.priceCents,
+        releaseDate: a.releaseDate,
+        coverImageUrl: a.coverImageUrl,
+        artistName: a.artist.stageName,
+        songCount: a._count.songs,
+      })),
+      songs: songsList.map(s => ({
+        id: s.id,
+        albumId: s.albumId,
+        albumTitle: s.album.title,
+        title: s.title,
+        trackNumber: s.trackNumber,
+        audioUrl: s.audioUrl,
+        durationSeconds: s.durationSeconds,
       })),
       timeSeries,
     });

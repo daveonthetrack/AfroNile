@@ -100,10 +100,10 @@ export function ArtistClient({ artist }: ArtistClientProps) {
   );
 
   return (
-    <div className="min-h-screen bg-[#020202] text-white pt-24 pb-32 space-y-32 select-none overflow-x-hidden">
+    <div className="min-h-screen w-full bg-[#020202] text-white pt-28 pb-32 space-y-32 select-none overflow-x-hidden">
       
       {/* Editorial Title Banner */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 text-center space-y-6">
+      <section className="w-full px-6 sm:px-10 lg:px-16 xl:px-24 pt-12 text-center space-y-6">
         <h1 className="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-serif font-black tracking-wide text-gold-shimmer uppercase leading-none">
           {artist.stageName}
         </h1>
@@ -131,7 +131,7 @@ export function ArtistClient({ artist }: ArtistClientProps) {
       </section>
 
       {/* Hero Visual Block */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="w-full px-6 sm:px-10 lg:px-16 xl:px-24">
         <div className="relative overflow-hidden rounded-[2.5rem] border border-white/5 aspect-[16/9] bg-zinc-950 shadow-2xl group">
           <img
             src="/Afronile visualizer-5 mb.png"
@@ -154,7 +154,7 @@ export function ArtistClient({ artist }: ArtistClientProps) {
       </section>
 
       {/* Editorial Chapter Block */}
-      <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-24">
+      <section className="w-full max-w-6xl mx-auto px-6 sm:px-10 lg:px-16 space-y-24">
         {chapters.map((chap, i) => {
           const biographyImage = BIOGRAPHY_IMAGES[chap.number];
 
@@ -205,17 +205,17 @@ export function ArtistClient({ artist }: ArtistClientProps) {
       </section>
 
       {/* Editorial Quotes & Philosophy */}
-      <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center py-12 bg-white/[0.01] border border-white/5 rounded-[2.5rem] relative overflow-hidden scroll-reveal">
+      <section className="w-full max-w-5xl mx-auto px-6 sm:px-10 lg:px-16 text-center py-12 bg-white/[0.01] border border-white/5 rounded-[2.5rem] relative overflow-hidden scroll-reveal">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full bg-primary/5 blur-[80px] pointer-events-none" />
         
         <div className="relative z-10 space-y-6 max-w-2xl mx-auto flex flex-col items-center">
           <Quote className="h-8 w-8 text-primary animate-pulse" />
           <p className="text-lg md:text-2xl font-serif italic font-light text-zinc-200 leading-relaxed">
-            "Music is not something we consume passively through screens. It is a spatial and mechanical frequency that binds the crowd and the performance together."
+            &ldquo;Every one has a gift, and the way we express it is through a skill set.&rdquo;
           </p>
           <div className="h-0.5 w-12 bg-primary/30 rounded-full" />
           <span className="text-[9px] font-bold text-zinc-550 uppercase tracking-widest font-mono">
-            - AfroNile Manifesto, Nile Basin Chapter
+            AfroNile
           </span>
         </div>
       </section>

@@ -7,7 +7,11 @@ import { cn } from '../../lib/utils';
 export function MainContainer({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isAdmin = pathname.startsWith('/admin');
-  const isFullBleed = pathname === '/' || pathname.startsWith('/live') || isAdmin;
+  const isFullBleed =
+    pathname === '/' ||
+    pathname.startsWith('/artist') ||
+    pathname.startsWith('/live') ||
+    isAdmin;
 
   if (isFullBleed) {
     return (

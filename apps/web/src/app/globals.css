@@ -188,3 +188,18 @@
   100% { transform: scale(0.95); opacity: 0.5; }
 }
 
+@keyframes spin-continuous {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-spin-continuous {
+  animation: spin-continuous 15s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin-continuous {
+    animation: none;
+  }
+}
+

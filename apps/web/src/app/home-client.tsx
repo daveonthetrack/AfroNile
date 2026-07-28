@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Play, ShoppingCart, Ticket, Plus, Disc, Music } from 'lucide-react';
+import { Play, ShoppingCart, Plus, Disc, Music } from 'lucide-react';
 import { EventRow, TicketStatus } from '../modules/commerce/components/event-row';
 import { cn } from '../lib/utils';
 import { useAudioStore, Track } from '../modules/audio/hooks/useAudioStore';
@@ -148,7 +148,8 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
           {/* Description biography & controls */}
           <div className="max-w-2xl space-y-8 flex flex-col items-center">
             <p className="text-sm md:text-base text-zinc-400 font-light leading-relaxed max-w-xl">
-              {artist.bio}
+              Music is the most beautiful thing we can give. We give it with two voices, one heartbeat.
+              <span className="mt-2 block font-medium text-[#e28a47]">AfroNile</span>
             </p>
             
             <div className="flex flex-wrap gap-4 justify-center">
@@ -239,11 +240,7 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
                   </div>
                 </div>
 
-                <div className="border-t border-zinc-800 pt-4 flex items-center justify-between">
-                  <div>
-                    <span className="text-[9px] font-bold text-zinc-550 uppercase tracking-wider block font-mono font-medium">Format: Digital FLAC</span>
-                    <p className="text-sm font-mono font-bold text-primary mt-0.5">Free to Stream</p>
-                  </div>
+                <div className="border-t border-zinc-800 pt-4 flex items-center justify-end">
                   <button
                     onClick={() => {
                       const playlist: Track[] = album.songs.map((song) => ({
@@ -327,48 +324,42 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
           </div>
         </section>
 
-        {/* Cinematic Visualizer Banner Section */}
+        {/* Music Video — ambient embed (no YouTube chrome / interaction) */}
         <section className="space-y-6 scroll-reveal text-left">
           <div className="flex items-center gap-2 border-b border-zinc-900 pb-3">
-            <Music className="h-4.5 w-4.5 text-primary" />
-            <h2 className="text-base font-serif font-bold text-white tracking-wider uppercase">Soundwave Visualizer</h2>
+            <Play className="h-4.5 w-4.5 text-primary" />
+            <h2 className="text-base font-serif font-bold text-white tracking-wider uppercase">Music Video</h2>
           </div>
-          <div className="relative overflow-hidden rounded-lg border border-zinc-800 aspect-[21/9] md:aspect-[3/1] bg-zinc-950 group shadow-2xl">
-            <img 
-              src="/Afronile visualizer-5 mb.png" 
-              alt="AfroNile Visualizer" 
-              className="w-full h-full object-cover opacity-35 transition-transform duration-[3000ms] group-hover:scale-102"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0f0a08] via-[#0f0a08]/30 to-transparent" />
-            <div className="absolute bottom-6 left-6 md:bottom-8 md:left-8 space-y-2 text-left">
-              <span className="text-[9px] font-bold text-primary uppercase tracking-widest block font-mono">Nile Frequency Mapping</span>
-              <h3 className="text-lg md:text-xl font-serif font-bold text-white tracking-wide">Nile Waveforms</h3>
-              <p className="text-[11px] text-zinc-400 max-w-sm font-light leading-relaxed">
-                East African Afrobeat patterns rendered dynamically. Experience Nile Waves translated visually.
-              </p>
-            </div>
-            
-            {/* Visualizer micro-waves decoration */}
-            <div className="absolute bottom-8 right-8 flex gap-1 h-8 items-end pointer-events-none opacity-40">
-              <div className="w-[1.5px] h-6 bg-primary rounded-full animate-[pulse_0.8s_infinite_alternate]" />
-              <div className="w-[1.5px] h-3 bg-primary rounded-full animate-[pulse_1.2s_infinite_alternate_0.2s]" />
-              <div className="w-[1.5px] h-8 bg-primary rounded-full animate-[pulse_1.0s_infinite_alternate_0.1s]" />
-              <div className="w-[1.5px] h-4 bg-primary rounded-full animate-[pulse_0.7s_infinite_alternate_0.3s]" />
+          <div className="relative overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 shadow-2xl">
+            <div className="relative aspect-video w-full overflow-hidden">
+              {/* Scale past edges so YouTube logo / title chrome stay cropped out */}
+              <iframe
+                src="https://www.youtube-nocookie.com/embed/7GcKyu1B9BQ?autoplay=1&mute=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&modestbranding=1&playsinline=1&rel=0&showinfo=0&loop=1&playlist=7GcKyu1B9BQ"
+                title="AfroNile music video"
+                allow="autoplay; encrypted-media"
+                referrerPolicy="strict-origin-when-cross-origin"
+                tabIndex={-1}
+                className="pointer-events-none absolute left-1/2 top-1/2 h-[115%] w-[115%] max-w-none -translate-x-1/2 -translate-y-1/2 border-0"
+              />
+              {/* Blocks clicks/hover so YouTube UI never appears */}
+              <div
+                className="absolute inset-0 z-10 cursor-default"
+                aria-hidden="true"
+              />
+              {/* Soft edge blend into page */}
+              <div
+                className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#0f0a08]/50 via-transparent to-[#0f0a08]/20"
+                aria-hidden="true"
+              />
             </div>
           </div>
         </section>
 
         {/* Tour & Shows Section */}
         <section className="space-y-8 scroll-reveal text-left">
-          <div className="flex items-center justify-between border-b border-zinc-900 pb-3">
-            <div className="flex items-center gap-2">
-              <Music className="h-4.5 w-4.5 text-primary" />
-              <h2 className="text-base font-serif font-bold text-white tracking-wider uppercase">Tour & Live Dates</h2>
-            </div>
-            <div className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wider text-zinc-400 bg-zinc-900/30 px-3 py-1 rounded border border-zinc-800">
-              <Ticket className="h-3 w-3 text-primary animate-pulse" />
-              <span>Cryptographic Gate Access</span>
-            </div>
+          <div className="flex items-center gap-2 border-b border-zinc-900 pb-3">
+            <Music className="h-4.5 w-4.5 text-primary" />
+            <h2 className="text-base font-serif font-bold text-white tracking-wider uppercase">Tour & Live Dates</h2>
           </div>
 
           <div className="space-y-3">
