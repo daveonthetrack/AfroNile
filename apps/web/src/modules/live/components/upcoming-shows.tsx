@@ -45,6 +45,7 @@ export function UpcomingShows({ events, ticketProduct }: UpcomingShowsProps) {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
+    timeZone: 'UTC',
   });
 
   return (

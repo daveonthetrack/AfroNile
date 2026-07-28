@@ -4,7 +4,7 @@ import { join } from 'path';
 import { randomUUID } from 'crypto';
 import { verifyAdminFromRequest } from '@/lib/auth';
 
-const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+const IMAGE_MAX_BYTES = 2 * 1024 * 1024; // 2MB after client compression
 const AUDIO_MAX_BYTES = 50 * 1024 * 1024;
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 const AUDIO_TYPES = new Set(['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/x-wav', 'audio/mp4', 'audio/m4a']);
@@ -51,9 +51,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           error: 'FILE_TOO_LARGE',
-          message: isAudio ? 'Audio files must be under 50MB.' : 'Images must be under 5MB.',
+          message: isAudio
+            ? 'Audio files must be under 50MB.'
+            : 'Images must be under 2MB. Try a smaller cover or compress before uploading.',
         },
-        { status: 400 }
+        { status: 413 }
       );
     }
 
@@ -69,21 +71,17 @@ export async function POST(req: NextRequest) {
       const url = `/${folder}/${filename}`;
       return NextResponse.json({ success: true, url }, { status: 201 });
     } catch (fsError) {
-      if (isAudio) {
-        console.error('Audio upload FS write failed:', fsError);
-        return NextResponse.json(
-          {
-            error: 'UPLOAD_FAILED',
-            message: 'Could not save audio file on this host. Add the file under public/audio and paste the path.',
-          },
-          { status: 500 }
-        );
-      }
-
-      console.warn('Local FS write failed (likely serverless/read-only). Falling back to Base64 data URL:', fsError);
-      const base64 = buffer.toString('base64');
-      const url = `data:${file.type};base64,${base64}`;
-      return NextResponse.json({ success: true, url }, { status: 201 });
+      console.error('Upload FS write failed:', fsError);
+      // Do NOT fall back to multi-MB base64 — that causes 413 on album/product create.
+      return NextResponse.json(
+        {
+          error: 'UPLOAD_FAILED',
+          message: isAudio
+            ? 'Could not save audio on this host. Place the file in public/audio and paste /audio/filename.mp3.'
+            : 'Could not save image on this host. Use a public image URL (https://...) or a path like /nile_waves_album_art.jpg.',
+        },
+        { status: 500 }
+      );
     }
   } catch (error: unknown) {
     console.error('Admin upload error:', error);

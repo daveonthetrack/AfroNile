@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Sparkles, MapPin, Calendar, CheckCircle2 } from 'lucide-react';
 
 interface LiveHeroProps {
@@ -11,12 +11,19 @@ interface LiveHeroProps {
 }
 
 export function LiveHero({ venueName, tourName, checkedIn, checkingIn }: LiveHeroProps) {
-  const currentDateStr = new Date().toLocaleDateString('en-US', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
+  const [currentDateStr, setCurrentDateStr] = useState('');
+
+  useEffect(() => {
+    setCurrentDateStr(
+      new Date().toLocaleDateString('en-US', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        timeZone: 'UTC',
+      })
+    );
+  }, []);
 
   return (
     <section className="relative overflow-hidden rounded-3xl border border-white/5 bg-zinc-950 px-6 py-8 md:p-16 flex flex-col justify-end min-h-[28vh] md:min-h-[45vh] shadow-2xl group select-none">

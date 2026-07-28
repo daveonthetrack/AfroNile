@@ -31,6 +31,7 @@ import {
   ListMusic,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { compressImageForUpload } from '../../lib/compress-image';
 import {
   AdminButton,
   AdminEmptyState,
@@ -544,8 +545,9 @@ export default function AdminDashboardClient() {
 
     setUploadingImage(true);
     try {
+      const compressed = await compressImageForUpload(file);
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append('file', compressed);
       formData.append('kind', 'image');
       const res = await fetch('/api/admin/upload', { method: 'POST', body: formData });
       const data = await res.json();
@@ -764,8 +766,9 @@ export default function AdminDashboardClient() {
     if (!file) return;
     setUploadingImage(true);
     try {
+      const compressed = await compressImageForUpload(file);
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append('file', compressed);
       formData.append('kind', 'image');
       const res = await fetch('/api/admin/upload', { method: 'POST', body: formData });
       const data = await res.json();
@@ -2524,23 +2527,26 @@ export default function AdminDashboardClient() {
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">Cover image</label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    required
-                    value={albumForm.coverImageUrl}
-                    onChange={(e) => setAlbumForm((prev) => ({ ...prev, coverImageUrl: e.target.value }))}
-                    placeholder="/nile_waves_album_art.jpg"
-                    className="h-10 flex-1 rounded-lg border border-white/[0.08] bg-[#0c0a09] px-3 text-white focus:border-primary/40 focus:outline-none"
-                  />
-                  <label className="inline-flex h-10 cursor-pointer items-center rounded-lg border border-white/[0.08] bg-[#0c0a09] px-3 text-xs font-medium text-zinc-300 transition hover:text-white">
-                    {uploadingImage ? '...' : 'Upload'}
-                    <input type="file" accept="image/*" onChange={handleAlbumCoverUpload} disabled={uploadingImage} className="hidden" />
-                  </label>
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">Cover image</label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      required
+                      value={albumForm.coverImageUrl}
+                      onChange={(e) => setAlbumForm((prev) => ({ ...prev, coverImageUrl: e.target.value }))}
+                      placeholder="/nile_waves_album_art.jpg or https://..."
+                      className="h-10 flex-1 rounded-lg border border-white/[0.08] bg-[#0c0a09] px-3 text-white focus:border-primary/40 focus:outline-none"
+                    />
+                    <label className="inline-flex h-10 cursor-pointer items-center rounded-lg border border-white/[0.08] bg-[#0c0a09] px-3 text-xs font-medium text-zinc-300 transition hover:text-white">
+                      {uploadingImage ? '...' : 'Upload'}
+                      <input type="file" accept="image/*" onChange={handleAlbumCoverUpload} disabled={uploadingImage} className="hidden" />
+                    </label>
+                  </div>
+                  <p className="text-[11px] text-zinc-500">
+                    Prefer a short path or URL. Large pasted images will be rejected (413).
+                  </p>
                 </div>
-              </div>
 
               <button type="submit" className="h-11 w-full rounded-lg bg-primary text-sm font-semibold text-white transition hover:bg-primary/90">
                 {editingAlbum ? 'Update album' : 'Create album'}

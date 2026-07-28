@@ -31,11 +31,18 @@ export function EventRow({
 }: EventRowProps) {
   const parsedDate = typeof eventDate === 'string' ? new Date(eventDate) : eventDate;
 
-  // Formatting helpers
-  const day = parsedDate.getDate().toString().padStart(2, '0');
-  const month = parsedDate.toLocaleString('default', { month: 'short' }).toUpperCase();
-  const year = parsedDate.getFullYear();
-  const time = parsedDate.toLocaleTimeString('default', { hour: '2-digit', minute: '2-digit' });
+  // Use fixed locale + UTC so SSR and client HTML always match (avoids React #418/#425).
+  const day = parsedDate.getUTCDate().toString().padStart(2, '0');
+  const month = parsedDate
+    .toLocaleString('en-US', { month: 'short', timeZone: 'UTC' })
+    .toUpperCase();
+  const year = parsedDate.getUTCFullYear();
+  const time = parsedDate.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+    timeZone: 'UTC',
+  });
   const formattedPrice = (priceCents / 100).toLocaleString('en-US', {
     style: 'currency',
     currency: 'USD',

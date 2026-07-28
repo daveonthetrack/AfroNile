@@ -14,6 +14,27 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'MISSING_OR_INVALID_FIELDS' }, { status: 400 });
     }
 
+    const cover = coverImageUrl.trim();
+    if (cover.startsWith('data:')) {
+      return NextResponse.json(
+        {
+          error: 'COVER_TOO_LARGE',
+          message:
+            'Inline image data is too large for album create. Upload a file locally or paste a short image path/URL (e.g. /nile_waves_album_art.jpg).',
+        },
+        { status: 413 }
+      );
+    }
+    if (cover.length > 2048) {
+      return NextResponse.json(
+        {
+          error: 'COVER_URL_TOO_LONG',
+          message: 'Cover image URL is too long. Use a short path or https URL.',
+        },
+        { status: 400 }
+      );
+    }
+
     const firstArtist = await prisma.artist.findFirst();
     if (!firstArtist) {
       return NextResponse.json({ error: 'NO_ARTIST_FOUND' }, { status: 400 });
@@ -30,7 +51,7 @@ export async function POST(req: NextRequest) {
           title: title.trim(),
           priceCents,
           releaseDate: parsedDate,
-          coverImageUrl: coverImageUrl.trim(),
+          coverImageUrl: cover,
           artistId: firstArtist.id,
         },
       });
@@ -68,6 +89,27 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: 'MISSING_OR_INVALID_FIELDS' }, { status: 400 });
     }
 
+    const cover = coverImageUrl.trim();
+    if (cover.startsWith('data:')) {
+      return NextResponse.json(
+        {
+          error: 'COVER_TOO_LARGE',
+          message:
+            'Inline image data is too large for album update. Upload a file locally or paste a short image path/URL.',
+        },
+        { status: 413 }
+      );
+    }
+    if (cover.length > 2048) {
+      return NextResponse.json(
+        {
+          error: 'COVER_URL_TOO_LONG',
+          message: 'Cover image URL is too long. Use a short path or https URL.',
+        },
+        { status: 400 }
+      );
+    }
+
     const parsedDate = new Date(releaseDate);
     if (Number.isNaN(parsedDate.getTime())) {
       return NextResponse.json({ error: 'INVALID_RELEASE_DATE' }, { status: 400 });
@@ -80,7 +122,7 @@ export async function PUT(req: NextRequest) {
           title: title.trim(),
           priceCents,
           releaseDate: parsedDate,
-          coverImageUrl: coverImageUrl.trim(),
+          coverImageUrl: cover,
         },
       });
 
