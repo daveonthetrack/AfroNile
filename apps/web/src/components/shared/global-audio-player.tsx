@@ -98,7 +98,7 @@ export function GlobalAudioPlayer() {
 
   const pathname = usePathname();
 
-  if (!mounted || pathname === '/live/screen') return null;
+  if (!mounted || pathname === '/live/screen' || pathname.startsWith('/admin')) return null;
 
   const handleTimelineChange = (val: number[]) => {
     if (!audioRef.current || val[0] === undefined) return;

@@ -11,7 +11,7 @@ export function MainContainer({ children }: { children: React.ReactNode }) {
 
   if (isFullBleed) {
     return (
-      <main className={cn('flex-1 w-full', isAdmin && 'pt-24')}>
+      <main className={cn('flex-1 w-full', isAdmin && 'min-h-screen')}>
         {children}
       </main>
     );

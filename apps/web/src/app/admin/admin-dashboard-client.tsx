@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from 'react';
 import { 
-  TrendingUp, 
   DollarSign, 
   ShoppingBag, 
   HeartHandshake, 
@@ -12,24 +11,28 @@ import {
   Search, 
   AlertTriangle,
   ChevronRight,
-  ShieldCheck,
   Download,
   Calendar,
   X,
   FileCode,
   Tag,
   CheckCircle2,
-  Wrench,
   Maximize2,
   Plus,
   Edit,
   Trash2,
-  ChevronDown,
   LayoutDashboard,
   Sliders,
   ChevronLeft
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import {
+  AdminEmptyState,
+  AdminPanel,
+  AdminTableShell,
+  StatCard,
+  adminTableHeadClass,
+} from './admin-ui';
 
 interface Metrics {
   totalOrders: number;
@@ -96,8 +99,6 @@ interface TicketRecord {
 export default function AdminDashboardClient() {
   // Navigation & Layout States
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [workspace, setWorkspace] = useState<'AfroNile Studio' | 'Nile Records'>('AfroNile Studio');
-  const [showWorkspaceMenu, setShowWorkspaceMenu] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -442,37 +443,6 @@ export default function AdminDashboardClient() {
     return { linePath: d, coords, maxVal };
   };
 
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-zinc-950 space-y-4">
-        <div className="h-6 w-6 border-2 border-zinc-800 border-t-zinc-400 rounded-full animate-spin" />
-        <p className="text-[10px] text-zinc-500 font-mono uppercase tracking-widest">Assembling studio work environment...</p>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-zinc-950 p-4">
-        <div className="max-w-md w-full bg-zinc-900 border border-zinc-800 rounded-lg p-6 text-center space-y-5">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-red-500/10 text-red-500 border border-red-500/20">
-            <AlertTriangle className="h-5 w-5" />
-          </div>
-          <div className="space-y-1.5">
-            <h2 className="text-sm font-bold text-white uppercase tracking-wider">Operational Fault Detected</h2>
-            <p className="text-xs text-zinc-400 leading-relaxed font-light">{error}</p>
-          </div>
-          <button
-            onClick={() => fetchStats()}
-            className="h-10 w-full bg-zinc-950 border border-zinc-800 text-xs font-semibold text-white rounded-md hover:bg-zinc-850 hover:border-zinc-700 transition active:scale-98"
-          >
-            Re-Establish Terminal Link
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   // Product handlers
   const handleOpenProductModal = (product: any | null) => {
     if (product) {
@@ -705,78 +675,94 @@ export default function AdminDashboardClient() {
 
   const sidebarLinks = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'orders', label: 'Orders & Sales', icon: ShoppingBag, count: filteredOrders.length },
-    { id: 'donations', label: 'Fan Contributions', icon: HeartHandshake, count: filteredDonations.length },
+    { id: 'orders', label: 'Orders', icon: ShoppingBag, count: filteredOrders.length },
+    { id: 'donations', label: 'Contributions', icon: HeartHandshake, count: filteredDonations.length },
     { id: 'inventory', label: 'Products', icon: Sliders },
-    { id: 'tickets', label: 'Cryptographic Gates', icon: Ticket, count: filteredTickets.filter(t => !t.isScanned).length },
-    { id: 'events', label: 'Tour Events', icon: Calendar },
-    { id: 'news', label: 'Articles & Logs', icon: FileCode },
+    { id: 'tickets', label: 'Tickets', icon: Ticket, count: filteredTickets.filter(t => !t.isScanned).length },
+    { id: 'events', label: 'Events', icon: Calendar },
+    { id: 'news', label: 'News', icon: FileCode },
   ] as const;
 
+  const tabTitles: Record<typeof activeTab, string> = {
+    overview: 'Overview',
+    orders: 'Orders',
+    donations: 'Contributions',
+    inventory: 'Products',
+    tickets: 'Tickets',
+    events: 'Events',
+    news: 'News',
+  };
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#0b0a09]">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-zinc-800 border-t-primary" />
+        <p className="mt-4 text-sm text-zinc-500">Loading dashboard...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#0b0a09] p-4">
+        <div className="w-full max-w-md space-y-5 rounded-2xl border border-white/[0.08] bg-[#12100e] p-8 text-center shadow-xl">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-red-500/20 bg-red-500/10 text-red-400">
+            <AlertTriangle className="h-5 w-5" />
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-lg font-semibold text-white">Unable to load dashboard</h2>
+            <p className="text-sm leading-relaxed text-zinc-400">{error}</p>
+          </div>
+          <button
+            onClick={() => fetchStats()}
+            className="h-11 w-full rounded-lg bg-primary text-sm font-semibold text-white transition hover:bg-primary/90"
+          >
+            Try again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex min-h-screen bg-zinc-950 text-zinc-100 font-sans selection:bg-zinc-800 selection:text-white antialiased">
+    <div className="flex min-h-screen bg-[#0b0a09] text-zinc-100 antialiased selection:bg-primary/20 selection:text-white">
       
-      {/* Toast Alert Box */}
       {quickActionMsg && (
-        <div className="fixed top-4 right-4 z-50 flex items-center gap-3 px-4 py-3 rounded-md bg-zinc-900 border border-zinc-800 text-white text-xs font-mono shadow-lg animate-in fade-in slide-in-from-top-2 duration-300">
+        <div className="fixed top-5 right-5 z-50 flex items-center gap-3 rounded-xl border border-emerald-500/20 bg-[#12100e] px-4 py-3 text-sm text-white shadow-2xl animate-in fade-in slide-in-from-top-2 duration-300">
           <CheckCircle2 className="h-4 w-4 text-emerald-400" />
           <span>{quickActionMsg}</span>
         </div>
       )}
 
-      {/* Sidebar Workspace Panel */}
       <aside 
         className={cn(
-          "flex flex-col border-r border-zinc-900 bg-zinc-950 transition-all duration-300 shrink-0 select-none z-40",
-          sidebarCollapsed ? "w-16" : "w-64"
+          "flex shrink-0 flex-col border-r border-white/[0.06] bg-[#0f0d0b] transition-all duration-300 z-40",
+          sidebarCollapsed ? "w-[72px]" : "w-64"
         )}
       >
-        {/* Sidebar Workspace Switcher Header */}
-        <div className="h-14 border-b border-zinc-900 flex items-center justify-between px-4 relative">
-          <div className="flex items-center gap-2 overflow-hidden">
-            <div className="h-7 w-7 rounded-md bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0">
-              <span className="text-[10px] font-bold text-white">AN</span>
+        <div className="flex h-16 items-center justify-between border-b border-white/[0.06] px-4">
+          <div className="flex items-center gap-3 overflow-hidden">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10">
+              <span className="text-xs font-bold text-primary">AN</span>
             </div>
             {!sidebarCollapsed && (
-              <button 
-                onClick={() => setShowWorkspaceMenu(!showWorkspaceMenu)}
-                className="flex items-center gap-1.5 text-xs font-bold text-zinc-100 hover:text-white transition"
-              >
-                <span>{workspace}</span>
-                <ChevronDown className="h-3 w-3 text-zinc-500" />
-              </button>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-white">AfroNile Admin</p>
+                <p className="truncate text-xs text-zinc-500">Operations console</p>
+              </div>
             )}
           </div>
 
-          {/* Collapsible trigger */}
           <button 
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            className="h-6 w-6 rounded-md hover:bg-zinc-900 flex items-center justify-center text-zinc-400 hover:text-white transition border border-transparent hover:border-zinc-800"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-transparent text-zinc-400 transition hover:border-white/[0.08] hover:bg-white/[0.04] hover:text-white"
+            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
-            {sidebarCollapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
+            {sidebarCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
           </button>
-
-          {/* Workspace Switcher dropdown menu */}
-          {showWorkspaceMenu && !sidebarCollapsed && (
-            <div className="absolute top-12 left-4 z-50 w-52 bg-zinc-900 border border-zinc-800 rounded-md p-1 shadow-lg animate-in fade-in slide-in-from-top-1 duration-150">
-              <button 
-                onClick={() => { setWorkspace('AfroNile Studio'); setShowWorkspaceMenu(false); }}
-                className="w-full text-left px-3 py-2 text-xs rounded hover:bg-zinc-800 transition font-medium"
-              >
-                AfroNile Studio
-              </button>
-              <button 
-                onClick={() => { setWorkspace('Nile Records'); setShowWorkspaceMenu(false); }}
-                className="w-full text-left px-3 py-2 text-xs rounded hover:bg-zinc-800 transition font-medium"
-              >
-                Nile Records
-              </button>
-            </div>
-          )}
         </div>
 
-        {/* Sidebar Nav Links */}
-        <nav className="flex-1 py-4 px-2 space-y-1 overflow-y-auto">
+        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
           {sidebarLinks.map((link) => {
             const Icon = link.icon;
             const isActive = activeTab === link.id;
@@ -785,18 +771,18 @@ export default function AdminDashboardClient() {
                 key={link.id}
                 onClick={() => { setActiveTab(link.id); setSearchQuery(''); }}
                 className={cn(
-                  "w-full flex items-center justify-between px-3 py-2 rounded-md transition text-left group cursor-pointer",
+                  "group flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left transition",
                   isActive 
-                    ? "bg-zinc-900 text-white font-semibold border border-zinc-800" 
-                    : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/40 border border-transparent"
+                    ? "bg-primary/10 text-white ring-1 ring-primary/20" 
+                    : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200"
                 )}
               >
-                <div className="flex items-center gap-2.5 overflow-hidden">
-                  <Icon className={cn("h-4 w-4 shrink-0 transition-colors", isActive ? "text-primary" : "text-zinc-500 group-hover:text-zinc-300")} />
-                  {!sidebarCollapsed && <span className="text-xs truncate">{link.label}</span>}
+                <div className="flex items-center gap-3 overflow-hidden">
+                  <Icon className={cn("h-4 w-4 shrink-0", isActive ? "text-primary" : "text-zinc-500 group-hover:text-zinc-300")} />
+                  {!sidebarCollapsed && <span className="truncate text-sm font-medium">{link.label}</span>}
                 </div>
                 {!sidebarCollapsed && 'count' in link && (link.count as number) > 0 && (
-                  <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-zinc-900 border border-zinc-800 text-zinc-400">
+                  <span className="rounded-md bg-black/30 px-2 py-0.5 text-[10px] font-semibold text-zinc-400">
                     {link.count}
                   </span>
                 )}
@@ -805,221 +791,138 @@ export default function AdminDashboardClient() {
           })}
         </nav>
 
-        {/* Sidebar footer user profile block */}
-        <div className="p-3 border-t border-zinc-900 flex items-center gap-2.5 overflow-hidden">
-          <div className="h-8 w-8 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0">
+        <div className="flex items-center gap-3 overflow-hidden border-t border-white/[0.06] p-4">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-black/30">
             <Users className="h-4 w-4 text-zinc-400" />
           </div>
           {!sidebarCollapsed && (
-            <div className="flex-1 min-w-0 text-left">
-              <p className="text-[11px] font-bold text-white truncate">Administrator</p>
-              <p className="text-[9px] font-mono text-zinc-500 truncate">active_gate_sync</p>
+            <div className="min-w-0 text-left">
+              <p className="truncate text-sm font-medium text-white">Administrator</p>
+              <p className="truncate text-xs text-zinc-500">admin@afronile.com</p>
             </div>
           )}
         </div>
       </aside>
 
-      {/* Main Workspace Frame container */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
+      <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
         
-        {/* Top Sticky Header */}
-        <header className="h-14 border-b border-zinc-900 bg-zinc-950 flex items-center justify-between px-6 shrink-0">
-          {/* Breadcrumbs */}
-          <div className="flex items-center gap-1.5 text-xs text-zinc-400">
-            <span className="text-zinc-500">Workspace</span>
-            <ChevronRight className="h-3 w-3 text-zinc-650" />
-            <span className="text-zinc-500">Dashboard</span>
-            <ChevronRight className="h-3 w-3 text-zinc-650" />
-            <span className="text-zinc-200 capitalize font-medium">{activeTab}</span>
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b border-white/[0.06] bg-[#0b0a09]/90 px-6 backdrop-blur-md">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Dashboard</p>
+            <h1 className="text-lg font-semibold text-white">{tabTitles[activeTab]}</h1>
           </div>
 
-          {/* Quick actions panel */}
           <div className="flex items-center gap-3">
-            {/* Search */}
-            <div className="relative w-48 sm:w-60">
-              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-zinc-600" />
+            <div className="relative hidden sm:block w-64">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
               <input
                 type="text"
-                placeholder={cn(
-                  activeTab === 'overview' ? "Global platform filter..." : `Filter ${activeTab} records...`
-                )}
+                placeholder={`Search ${tabTitles[activeTab].toLowerCase()}...`}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full h-8.5 pl-8.5 pr-3 bg-zinc-900 border border-zinc-800 rounded-md text-[11px] text-white placeholder-zinc-600 focus:outline-none focus:border-zinc-700 transition"
+                className="h-10 w-full rounded-lg border border-white/[0.08] bg-[#12100e] pl-10 pr-3 text-sm text-white placeholder:text-zinc-600 focus:border-primary/40 focus:outline-none"
               />
             </div>
 
-            {/* Sync Console */}
             <button
               onClick={() => fetchStats(true)}
               disabled={refreshing}
-              title="Synchronize workspace statistics"
-              className="h-8.5 px-3 rounded-md bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-[11px] font-medium text-zinc-300 hover:text-white flex items-center gap-1.5 transition active:scale-95 disabled:opacity-50 select-none cursor-pointer"
+              title="Refresh dashboard data"
+              className="flex h-10 items-center gap-2 rounded-lg border border-white/[0.08] bg-[#12100e] px-3 text-sm font-medium text-zinc-300 transition hover:text-white disabled:opacity-50"
             >
-              <RefreshCw className={cn("h-3 w-3", refreshing && "animate-spin")} />
-              <span className="hidden sm:inline">{refreshing ? 'Syncing...' : 'Sync'}</span>
+              <RefreshCw className={cn("h-4 w-4", refreshing && "animate-spin")} />
+              <span className="hidden md:inline">{refreshing ? 'Refreshing' : 'Refresh'}</span>
             </button>
 
-            {/* Export */}
             <button
               onClick={handleExport}
               title="Export current view to JSON"
-              className="h-8.5 px-3 rounded-md bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-[11px] font-medium text-zinc-300 hover:text-white flex items-center gap-1.5 transition active:scale-95 select-none cursor-pointer"
+              className="flex h-10 items-center gap-2 rounded-lg border border-white/[0.08] bg-[#12100e] px-3 text-sm font-medium text-zinc-300 transition hover:text-white"
             >
-              <Download className="h-3 w-3" />
-              <span className="hidden sm:inline">Export</span>
+              <Download className="h-4 w-4" />
+              <span className="hidden md:inline">Export</span>
             </button>
 
-            {/* Action launcher */}
             <a
               href="/live/screen"
               target="_blank"
               rel="noopener noreferrer"
-              title="Launch concert board view"
-              className="h-8.5 px-3 rounded-md bg-primary text-white hover:bg-primary/95 text-[11px] font-bold flex items-center gap-1.5 transition active:scale-95 select-none cursor-pointer"
+              className="flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white transition hover:bg-primary/90"
             >
-              <Maximize2 className="h-3 w-3" />
-              <span className="hidden sm:inline">Live Display</span>
+              <Maximize2 className="h-4 w-4" />
+              <span className="hidden md:inline">Live Display</span>
             </a>
           </div>
         </header>
 
-        {/* Content Body Pane */}
-        <main className="flex-1 p-6 w-full space-y-6">
+        <main className="flex-1 space-y-6 p-6">
           
           {/* Tab 1: Overview Dashboard */}
           {activeTab === 'overview' && metrics && (
             <div className="space-y-6 animate-in fade-in duration-200">
               
-              {/* Top Operational status banner */}
-              <div className="flex items-center justify-between bg-zinc-900 border border-zinc-800 p-4 rounded-lg">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-2.5 w-2.5 items-center justify-center relative">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
+              <div className="flex flex-col gap-3 rounded-xl border border-emerald-500/15 bg-emerald-500/[0.06] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3">
+                  <div className="mt-1 flex h-2.5 w-2.5 items-center justify-center">
+                    <span className="absolute inline-flex h-2.5 w-2.5 animate-ping rounded-full bg-emerald-400 opacity-60" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
                   </div>
-                  <div className="text-left">
-                    <p className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest font-mono">LIVE CONCERT COMPANION TERMINAL ACTIVE</p>
-                    <p className="text-[11px] text-zinc-400 font-light mt-0.5">Stream connections, order checkouts, and security scanning streams are fully active.</p>
+                  <div>
+                    <p className="text-sm font-semibold text-emerald-300">Platform status: operational</p>
+                    <p className="mt-1 text-sm text-zinc-400">Orders, contributions, and ticket scanning are active.</p>
                   </div>
+                </div>
+                <div className="text-sm text-zinc-500">
+                  Total revenue <span className="font-semibold text-white">{formatCents(metrics.totalRevenueCents)}</span>
                 </div>
               </div>
 
-              {/* Main metrics summary row */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                
-                {/* Store sales */}
-                <div className="bg-zinc-900 border border-zinc-800 p-5 rounded-lg relative overflow-hidden text-left">
-                  <div className="flex justify-between items-start">
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block font-mono">Total Sales</span>
-                      <h3 className="text-2xl font-bold text-white tabular-nums tracking-tight">
-                        {formatCents(metrics.totalSalesCents)}
-                      </h3>
-                    </div>
-                    <div className="p-2 rounded-md bg-zinc-950 border border-zinc-800 text-primary">
-                      <DollarSign className="h-4 w-4" />
-                    </div>
-                  </div>
-                  <div className="mt-3 flex items-center gap-1.5 text-[10px] text-zinc-500 font-medium">
-                    <TrendingUp className="h-3 w-3 text-primary" />
-                    <span><span className="text-zinc-300 font-bold">{metrics.paidOrders}</span> transactions cleared</span>
-                  </div>
-                </div>
-
-                {/* Fan support */}
-                <div className="bg-zinc-900 border border-zinc-800 p-5 rounded-lg relative overflow-hidden text-left">
-                  <div className="flex justify-between items-start">
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block font-mono">Fan Donations</span>
-                      <h3 className="text-2xl font-bold text-white tabular-nums tracking-tight">
-                        {formatCents(metrics.totalDonationsCents)}
-                      </h3>
-                    </div>
-                    <div className="p-2 rounded-md bg-zinc-950 border border-zinc-800 text-[#f3b775]">
-                      <HeartHandshake className="h-4 w-4" />
-                    </div>
-                  </div>
-                  <div className="mt-3 flex items-center gap-1.5 text-[10px] text-zinc-500 font-medium">
-                    <TrendingUp className="h-3 w-3 text-[#f3b775]" />
-                    <span><span className="text-zinc-300 font-bold">{metrics.totalDonationsCount}</span> contributions</span>
-                  </div>
-                </div>
-
-                {/* Fans community */}
-                <div className="bg-zinc-900 border border-zinc-800 p-5 rounded-lg relative overflow-hidden text-left">
-                  <div className="flex justify-between items-start">
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block font-mono">Registered Fans</span>
-                      <h3 className="text-2xl font-bold text-white tabular-nums tracking-tight">
-                        {metrics.totalUsers}
-                      </h3>
-                    </div>
-                    <div className="p-2 rounded-md bg-zinc-950 border border-zinc-800 text-[#e28a47]">
-                      <Users className="h-4 w-4" />
-                    </div>
-                  </div>
-                  <div className="mt-3 flex items-center gap-1.5 text-[10px] text-zinc-500 font-medium">
-                    <ShieldCheck className="h-3 w-3 text-[#e28a47]" />
-                    <span>Nile Fanbase index synced</span>
-                  </div>
-                </div>
-
-                {/* Scanner access rate */}
-                <div className="bg-zinc-900 border border-zinc-800 p-5 rounded-lg relative overflow-hidden text-left">
-                  <div className="flex justify-between items-center">
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block font-mono">Scan Rate</span>
-                      <h3 className="text-2xl font-bold text-white tabular-nums tracking-tight">
-                        {scanRate}%
-                      </h3>
-                      <span className="text-[9px] text-zinc-500 font-medium block">
-                        {metrics.scannedTickets} / {metrics.totalTickets} tickets verified
-                      </span>
-                    </div>
-                    <div className="relative h-11 w-11 flex items-center justify-center shrink-0">
-                      <svg className="h-full w-full transform -rotate-90">
-                        <circle 
-                          cx="22" cy="22" r="18" 
-                          strokeWidth="2.5" stroke="rgba(255,255,255,0.03)" 
-                          fill="transparent" 
-                        />
-                        <circle 
-                          cx="22" cy="22" r="18" 
-                          strokeWidth="2.5" stroke="#d95f30" 
-                          fill="transparent"
-                          strokeDasharray={2 * Math.PI * 18}
-                          strokeDashoffset={(2 * Math.PI * 18) * (1 - scanRate / 100)}
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                      <Ticket className="absolute h-3 w-3 text-primary" />
-                    </div>
-                  </div>
-                </div>
-
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <StatCard
+                  label="Total sales"
+                  value={formatCents(metrics.totalSalesCents)}
+                  hint={<span><span className="font-medium text-zinc-300">{metrics.paidOrders}</span> paid orders</span>}
+                  icon={DollarSign}
+                />
+                <StatCard
+                  label="Contributions"
+                  value={formatCents(metrics.totalDonationsCents)}
+                  hint={<span><span className="font-medium text-zinc-300">{metrics.totalDonationsCount}</span> fan contributions</span>}
+                  icon={HeartHandshake}
+                  accentClass="text-[#f3b775]"
+                  iconBgClass="bg-[#f3b775]/10 border-[#f3b775]/20"
+                />
+                <StatCard
+                  label="Registered users"
+                  value={metrics.totalUsers}
+                  hint="Accounts created on the platform"
+                  icon={Users}
+                  accentClass="text-[#e28a47]"
+                  iconBgClass="bg-[#e28a47]/10 border-[#e28a47]/20"
+                />
+                <StatCard
+                  label="Ticket scan rate"
+                  value={`${scanRate}%`}
+                  hint={`${metrics.scannedTickets} of ${metrics.totalTickets} tickets scanned`}
+                  icon={Ticket}
+                />
               </div>
 
-              {/* Time series SVG ledger charts */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                
-                {/* Sales Chart */}
-                <div className="bg-zinc-900 border border-zinc-800 p-5 rounded-lg space-y-4 text-left">
-                  <div className="flex justify-between items-center">
-                    <div>
-                      <h3 className="text-xs font-bold text-zinc-400 uppercase tracking-wider font-mono">Sales Ledger (30-Day)</h3>
-                      <p className="text-[9px] text-zinc-500 font-mono mt-0.5">Aggregated payments cleared daily</p>
-                    </div>
-                    <span className="text-[9px] font-bold text-primary px-2 py-0.5 bg-primary/5 rounded border border-primary/10 font-mono">
-                      Max: {formatCents(salesChartInfo.maxVal)}
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <AdminPanel
+                  title="Sales trend"
+                  description="Daily cleared payments over the last 30 days"
+                  action={
+                    <span className="rounded-md border border-primary/15 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+                      Peak {formatCents(salesChartInfo.maxVal)}
                     </span>
-                  </div>
-
-                  <div className="relative h-[220px] w-full bg-zinc-950 border border-zinc-800 rounded-md p-2 overflow-hidden flex items-center justify-center">
+                  }
+                >
+                  <div className="relative flex h-[220px] w-full items-center justify-center overflow-hidden rounded-lg border border-white/[0.06] bg-black/20 p-2">
                     {timeSeries.length === 0 ? (
-                      <p className="text-xs text-zinc-500 italic font-mono">No time-series statistics available.</p>
+                      <AdminEmptyState message="No sales data for the selected period." />
                     ) : (
-                      <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="w-full h-full">
+                      <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="h-full w-full">
                         <defs>
                           <linearGradient id="salesAreaGrad" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stopColor="#d95f30" stopOpacity="0.15" />
@@ -1058,25 +961,22 @@ export default function AdminDashboardClient() {
                       </svg>
                     )}
                   </div>
-                </div>
+                </AdminPanel>
 
-                {/* Support contributions chart */}
-                <div className="bg-zinc-900 border border-zinc-800 p-5 rounded-lg space-y-4 text-left">
-                  <div className="flex justify-between items-center">
-                    <div>
-                      <h3 className="text-xs font-bold text-zinc-400 uppercase tracking-wider font-mono">Donations Ledger (30-Day)</h3>
-                      <p className="text-[9px] text-zinc-500 font-mono mt-0.5">Aggregated fan support values</p>
-                    </div>
-                    <span className="text-[9px] font-bold text-[#f3b775] px-2 py-0.5 bg-zinc-900 rounded border border-zinc-800 font-mono">
-                      Max: {formatCents(donationsChartInfo.maxVal)}
+                <AdminPanel
+                  title="Contribution trend"
+                  description="Daily fan contributions over the last 30 days"
+                  action={
+                    <span className="rounded-md border border-[#f3b775]/20 bg-[#f3b775]/10 px-2.5 py-1 text-xs font-medium text-[#f3b775]">
+                      Peak {formatCents(donationsChartInfo.maxVal)}
                     </span>
-                  </div>
-
-                  <div className="relative h-[220px] w-full bg-zinc-950 border border-zinc-800 rounded-md p-2 overflow-hidden flex items-center justify-center">
+                  }
+                >
+                  <div className="relative flex h-[220px] w-full items-center justify-center overflow-hidden rounded-lg border border-white/[0.06] bg-black/20 p-2">
                     {timeSeries.length === 0 ? (
-                      <p className="text-xs text-zinc-500 italic font-mono">No time-series statistics available.</p>
+                      <AdminEmptyState message="No contribution data for the selected period." />
                     ) : (
-                      <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="w-full h-full">
+                      <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="h-full w-full">
                         <defs>
                           <linearGradient id="donationsAreaGrad" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stopColor="#f3b775" stopOpacity="0.15" />
@@ -1115,33 +1015,28 @@ export default function AdminDashboardClient() {
                       </svg>
                     )}
                   </div>
-                </div>
+                </AdminPanel>
 
               </div>
 
-              {/* Two-column summary lists (Sales activity & Donations activity) */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                
-                {/* Sales block */}
-                <div className="bg-zinc-900 border border-zinc-800 p-5 rounded-lg space-y-4 text-left">
-                  <div className="flex justify-between items-center border-b border-zinc-800 pb-2">
-                    <h3 className="text-xs font-bold text-white uppercase tracking-wider font-mono flex items-center gap-2">
-                      <ShoppingBag className="h-4 w-4 text-zinc-400" />
-                      <span>Recent Store activity</span>
-                    </h3>
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <AdminPanel
+                  title="Recent orders"
+                  description="Latest store transactions"
+                  action={
                     <button 
                       onClick={() => setActiveTab('orders')}
-                      className="text-[10px] font-bold text-primary flex items-center gap-0.5 hover:underline"
+                      className="flex items-center gap-1 text-sm font-medium text-primary hover:underline"
                     >
-                      <span>All Orders</span>
-                      <ChevronRight className="h-2.5 w-2.5" />
+                      View all
+                      <ChevronRight className="h-4 w-4" />
                     </button>
-                  </div>
-
+                  }
+                >
                   {filteredOrders.length === 0 ? (
-                    <p className="text-xs text-zinc-500 italic py-8 text-center font-mono">No matching records.</p>
+                    <AdminEmptyState message="No recent orders match your filters." />
                   ) : (
-                    <div className="divide-y divide-zinc-800 max-h-[260px] overflow-y-auto pr-1">
+                    <div className="max-h-[280px] divide-y divide-white/[0.06] overflow-y-auto">
                       {filteredOrders.slice(0, 5).map((order) => (
                         <div 
                           key={order.id} 
@@ -1164,96 +1059,83 @@ export default function AdminDashboardClient() {
                       ))}
                     </div>
                   )}
-                </div>
+                </AdminPanel>
 
-                {/* Donations block */}
-                <div className="bg-zinc-900 border border-zinc-800 p-5 rounded-lg space-y-4 text-left">
-                  <div className="flex justify-between items-center border-b border-zinc-800 pb-2">
-                    <h3 className="text-xs font-bold text-white uppercase tracking-wider font-mono flex items-center gap-2">
-                      <HeartHandshake className="h-4 w-4 text-zinc-400" />
-                      <span>Recent Contributions</span>
-                    </h3>
+                <AdminPanel
+                  title="Recent contributions"
+                  description="Latest fan support payments"
+                  action={
                     <button 
                       onClick={() => setActiveTab('donations')}
-                      className="text-[10px] font-bold text-primary flex items-center gap-0.5 hover:underline"
+                      className="flex items-center gap-1 text-sm font-medium text-primary hover:underline"
                     >
-                      <span>All Donations</span>
-                      <ChevronRight className="h-2.5 w-2.5" />
+                      View all
+                      <ChevronRight className="h-4 w-4" />
                     </button>
-                  </div>
-
+                  }
+                >
                   {filteredDonations.length === 0 ? (
-                    <p className="text-xs text-zinc-500 italic py-8 text-center font-mono">No matching records.</p>
+                    <AdminEmptyState message="No recent contributions match your filters." />
                   ) : (
-                    <div className="divide-y divide-zinc-800 max-h-[260px] overflow-y-auto pr-1">
+                    <div className="max-h-[280px] divide-y divide-white/[0.06] overflow-y-auto">
                       {filteredDonations.slice(0, 5).map((donation) => (
                         <div 
                           key={donation.id} 
                           onClick={() => setSelectedRecord({ type: 'donation', data: donation })}
-                          className="py-2.5 space-y-1.5 hover:bg-zinc-950/40 cursor-pointer rounded px-2 transition text-xs"
+                          className="cursor-pointer space-y-2 px-2 py-3 text-sm transition hover:bg-white/[0.02]"
                         >
-                          <div className="flex justify-between items-center">
-                            <div>
-                              <p className="font-semibold text-white truncate max-w-[200px]">{donation.email}</p>
-                              <p className="text-[9px] text-zinc-555 font-semibold">{donation.eventTitle}</p>
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="truncate font-medium text-white">{donation.email}</p>
+                              <p className="truncate text-xs text-zinc-500">{donation.eventTitle}</p>
                             </div>
-                            <p className="font-bold text-violet-400 tabular-nums">{formatCents(donation.amountCents)}</p>
+                            <p className="shrink-0 font-semibold tabular-nums text-[#f3b775]">{formatCents(donation.amountCents)}</p>
                           </div>
                           {donation.comment && (
-                            <div className="p-2 rounded bg-zinc-950 text-[10px] text-zinc-400 border border-zinc-800 line-clamp-1 italic font-light">
-                              "{donation.comment}"
+                            <div className="rounded-lg border border-white/[0.06] bg-black/20 px-3 py-2 text-xs italic text-zinc-400 line-clamp-2">
+                              {donation.comment}
                             </div>
                           )}
                         </div>
                       ))}
                     </div>
                   )}
-                </div>
+                </AdminPanel>
 
               </div>
 
-              {/* Developer Operations Tools simulation panel */}
-              <div className="bg-zinc-900 p-5 rounded-lg border border-zinc-800 space-y-3 text-left">
-                <div className="flex items-center gap-2 border-b border-zinc-800 pb-2">
-                  <Wrench className="h-4 w-4 text-zinc-400" />
-                  <h3 className="text-xs font-bold text-white uppercase tracking-wider font-mono">Testing & Simulation Console</h3>
-                </div>
-                <p className="text-xs text-zinc-500 font-light max-w-xl leading-relaxed">
-                  Trigger actions below to evaluate layout updates, transaction metrics, and scan confirmations instantly in development.
-                </p>
-                <div className="flex flex-wrap gap-2.5 pt-1">
-                  {process.env.NODE_ENV !== 'production' && (
-                    <>
-                      <button
-                        onClick={handleStripeSync}
-                        disabled={refreshing}
-                        className="h-9 px-3.5 rounded bg-zinc-950 border border-zinc-800 hover:border-zinc-700 text-xs font-bold text-zinc-300 hover:text-white transition active:scale-95 disabled:opacity-40 select-none cursor-pointer"
-                      >
-                        Sync Stripe Catalog
-                      </button>
-                      <button
-                        onClick={handleResetScans}
-                        disabled={refreshing}
-                        className="h-9 px-3.5 rounded bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white transition active:scale-95 disabled:opacity-40 select-none cursor-pointer"
-                      >
-                        Reset Access Scans
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
+              {process.env.NODE_ENV !== 'production' && (
+                <AdminPanel
+                  title="Admin tools"
+                  description="Development-only utilities for catalog sync and ticket scan resets."
+                >
+                  <div className="flex flex-wrap gap-3">
+                    <button
+                      onClick={handleStripeSync}
+                      disabled={refreshing}
+                      className="h-10 rounded-lg border border-white/[0.08] bg-black/20 px-4 text-sm font-medium text-zinc-200 transition hover:text-white disabled:opacity-40"
+                    >
+                      Sync Stripe catalog
+                    </button>
+                    <button
+                      onClick={handleResetScans}
+                      disabled={refreshing}
+                      className="h-10 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-40"
+                    >
+                      Reset ticket scans
+                    </button>
+                  </div>
+                </AdminPanel>
+              )}
 
             </div>
           )}
 
-          {/* Filter bars for paginated lists */}
           {activeTab !== 'overview' && (
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-zinc-900 p-3 border border-zinc-800 rounded-lg">
-              
-              {/* Context Actions */}
-              <div className="text-left">
-                <span className="text-[10px] font-bold text-zinc-550 uppercase tracking-widest block font-mono">active view</span>
-                <h2 className="text-sm font-bold text-white uppercase tracking-wider font-mono mt-0.5">{activeTab} Ledger Records</h2>
+            <div className="flex flex-col gap-4 rounded-xl border border-white/[0.06] bg-[#12100e] p-4 md:flex-row md:items-center md:justify-between">
+              <div>
+                <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Manage</p>
+                <h2 className="text-lg font-semibold text-white">{tabTitles[activeTab]}</h2>
               </div>
 
               {/* Filtering selection controls */}
@@ -1333,11 +1215,11 @@ export default function AdminDashboardClient() {
 
             {/* Tab 2: Orders Table */}
             {activeTab === 'orders' && (
-              <div className="bg-zinc-900 border border-zinc-800 rounded-lg overflow-hidden animate-in fade-in duration-200">
+              <AdminTableShell>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-zinc-800 bg-zinc-950 text-[9px] text-zinc-400 uppercase font-mono font-bold tracking-widest">
+                      <tr className={adminTableHeadClass}>
                         <th className="px-6 py-4">Order ID</th>
                         <th className="px-6 py-4">Customer Email</th>
                         <th className="px-6 py-4">Order Date</th>
@@ -1390,16 +1272,16 @@ export default function AdminDashboardClient() {
                     Next
                   </button>
                 </div>
-              </div>
+              </AdminTableShell>
             )}
 
             {/* Tab 3: Donations Table */}
             {activeTab === 'donations' && (
-              <div className="bg-zinc-900 border border-zinc-800 rounded-lg overflow-hidden animate-in fade-in duration-200">
+              <AdminTableShell>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-zinc-800 bg-zinc-950 text-[9px] text-zinc-400 uppercase font-mono font-bold tracking-widest">
+                      <tr className={adminTableHeadClass}>
                         <th className="px-6 py-4">Contribution ID</th>
                         <th className="px-6 py-4">Fan Email</th>
                         <th className="px-6 py-4">Associated Event</th>
@@ -1452,16 +1334,16 @@ export default function AdminDashboardClient() {
                     Next
                   </button>
                 </div>
-              </div>
+              </AdminTableShell>
             )}
 
             {/* Tab 4: Inventory Table */}
             {activeTab === 'inventory' && (
-              <div className="bg-zinc-900 border border-zinc-800 rounded-lg overflow-hidden">
+              <AdminTableShell>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-zinc-800 bg-zinc-950 text-[9px] text-zinc-400 uppercase font-mono font-bold tracking-widest">
+                      <tr className={adminTableHeadClass}>
                         <th className="px-6 py-4">SKU Code</th>
                         <th className="px-6 py-4">Title</th>
                         <th className="px-6 py-4">Type</th>
@@ -1517,16 +1399,16 @@ export default function AdminDashboardClient() {
                     </tbody>
                   </table>
                 </div>
-              </div>
+              </AdminTableShell>
             )}
 
             {/* Tab 5: Tickets Scanning Table */}
             {activeTab === 'tickets' && (
-              <div className="bg-zinc-900 border border-zinc-800 rounded-lg overflow-hidden animate-in fade-in duration-200">
+              <AdminTableShell>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-zinc-800 bg-zinc-950 text-[9px] text-zinc-400 uppercase font-mono font-bold tracking-widest">
+                      <tr className={adminTableHeadClass}>
                         <th className="px-6 py-4">Ticket ID</th>
                         <th className="px-6 py-4">Event Title</th>
                         <th className="px-6 py-4">Holder Email</th>
@@ -1602,16 +1484,16 @@ export default function AdminDashboardClient() {
                     Next
                   </button>
                 </div>
-              </div>
+              </AdminTableShell>
             )}
 
             {/* Tab 6: Tour Events Table */}
             {activeTab === 'events' && (
-              <div className="bg-zinc-900 border border-zinc-800 rounded-lg overflow-hidden">
+              <AdminTableShell>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-zinc-800 bg-zinc-950 text-[9px] text-zinc-400 uppercase font-mono font-bold tracking-widest">
+                      <tr className={adminTableHeadClass}>
                         <th className="px-6 py-4">Date</th>
                         <th className="px-6 py-4">Event Title</th>
                         <th className="px-6 py-4">Venue</th>
@@ -1653,16 +1535,16 @@ export default function AdminDashboardClient() {
                     </tbody>
                   </table>
                 </div>
-              </div>
+              </AdminTableShell>
             )}
 
             {/* Tab 7: News and logs Table */}
             {activeTab === 'news' && (
-              <div className="bg-zinc-900 border border-zinc-800 rounded-lg overflow-hidden">
+              <AdminTableShell>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-zinc-800 bg-zinc-950 text-[9px] text-zinc-400 uppercase font-mono font-bold tracking-widest">
+                      <tr className={adminTableHeadClass}>
                         <th className="px-6 py-4">Publish Date</th>
                         <th className="px-6 py-4">Title</th>
                         <th className="px-6 py-4">Slug Identifier</th>
@@ -1708,7 +1590,7 @@ export default function AdminDashboardClient() {
                     </tbody>
                   </table>
                 </div>
-              </div>
+              </AdminTableShell>
             )}
 
           </div>

@@ -45,7 +45,7 @@ export function NavigationBar({ user }: NavigationBarProps) {
     };
   }, [mobileMenuOpen]);
 
-  if (pathname === '/live/screen') {
+  if (pathname === '/live/screen' || pathname.startsWith('/admin')) {
     return null;
   }
 
