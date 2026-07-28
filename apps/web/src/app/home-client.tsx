@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Play, ShoppingCart, Plus, Disc, Music } from 'lucide-react';
+import { Play, Pause, ShoppingCart, Plus, Disc, Music } from 'lucide-react';
 import { EventRow, TicketStatus } from '../modules/commerce/components/event-row';
 import { cn } from '../lib/utils';
 import { useAudioStore, Track } from '../modules/audio/hooks/useAudioStore';
@@ -49,11 +49,59 @@ export interface HomeClientProps {
 }
 
 export function HomeClient({ artist, albums, events, products }: HomeClientProps) {
-  const { playTrack, currentTrack } = useAudioStore();
+  const { playTrack, playPlaylist, currentTrack, isPlaying, togglePlay } = useAudioStore();
   const { addItem } = useCartStore();
 
   const merchItems = products.filter((p) => p.type === 'MERCHANDISE');
   const ticketProducts = products.filter((p) => p.type === 'TICKET_DIGITAL');
+  const featuredAlbum = albums[0];
+  const featuredFirstSong = featuredAlbum?.songs[0];
+
+  const toPlaylist = (album: (typeof albums)[number]): Track[] =>
+    album.songs.map((song) => ({
+      id: song.id,
+      title: song.title,
+      artistName: artist.stageName,
+      coverImageUrl: album.coverImageUrl,
+      audioUrl: song.audioUrl,
+      durationSeconds: song.durationSeconds,
+    }));
+
+  const isAlbumPlaying = (album: (typeof albums)[number]) =>
+    Boolean(isPlaying && album.songs.some((song) => song.id === currentTrack?.id));
+
+  const handleAlbumPlayToggle = (album: (typeof albums)[number]) => {
+    const playlist = toPlaylist(album);
+    if (playlist.length === 0) return;
+
+    if (isAlbumPlaying(album)) {
+      togglePlay();
+      return;
+    }
+
+    const activeIndex = playlist.findIndex((song) => song.id === currentTrack?.id);
+    if (activeIndex >= 0 && currentTrack && !isPlaying) {
+      togglePlay();
+      return;
+    }
+
+    playPlaylist(playlist, activeIndex >= 0 ? activeIndex : 0);
+  };
+
+  const handleSongPlayToggle = (album: (typeof albums)[number], song: (typeof album.songs)[number]) => {
+    if (currentTrack?.id === song.id) {
+      togglePlay();
+      return;
+    }
+    playTrack({
+      id: song.id,
+      title: song.title,
+      artistName: artist.stageName,
+      coverImageUrl: album.coverImageUrl,
+      audioUrl: song.audioUrl,
+      durationSeconds: song.durationSeconds,
+    });
+  };
 
   const handleAddMerchToCart = (item: typeof merchItems[number]) => {
     addItem({
@@ -91,15 +139,15 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
         <img
           src={src}
           alt={title}
-          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+          className="h-full w-full object-contain p-4 transition-transform duration-700 group-hover:scale-105"
         />
       );
     }
 
     return (
-      <div className="flex flex-col items-center justify-center p-8 text-zinc-500 gap-2">
-        <Disc className="w-12 h-12 stroke-[1] text-zinc-650 animate-spin-continuous" />
-        <span className="text-[9px] font-mono tracking-widest text-zinc-600">AFRONILE EDITIONS</span>
+      <div className="flex flex-col items-center justify-center gap-2 p-8 text-zinc-500">
+        <Disc className="h-12 w-12 stroke-[1] text-zinc-400" />
+        <span className="font-mono text-[9px] tracking-widest text-zinc-500">AFRONILE EDITIONS</span>
       </div>
     );
   };
@@ -155,22 +203,27 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
             <div className="flex flex-wrap gap-4 justify-center">
               <button 
                 onClick={() => {
-                  if (albums.length > 0 && albums[0].songs.length > 0) {
-                    const firstSong = albums[0].songs[0];
-                    playTrack({
-                      id: firstSong.id,
-                      title: firstSong.title,
-                      artistName: artist.stageName,
-                      coverImageUrl: albums[0].coverImageUrl,
-                      audioUrl: firstSong.audioUrl,
-                      durationSeconds: firstSong.durationSeconds,
-                    });
+                  if (!featuredAlbum || !featuredFirstSong) return;
+                  if (currentTrack?.id === featuredFirstSong.id) {
+                    togglePlay();
+                    return;
                   }
+                  handleAlbumPlayToggle(featuredAlbum);
                 }}
                 className="h-10 px-8 rounded-md bg-primary hover:bg-primary/95 text-[10px] font-bold uppercase tracking-wider text-white flex items-center gap-2 shadow-lg transition active:scale-98 cursor-pointer"
+                aria-label={featuredAlbum && isAlbumPlaying(featuredAlbum) ? 'Pause' : 'Listen Now'}
               >
-                <Play className="h-3.5 w-3.5 fill-current ml-0.5" />
-                <span>Listen Now</span>
+                {featuredAlbum && isAlbumPlaying(featuredAlbum) ? (
+                  <>
+                    <Pause className="h-3.5 w-3.5 fill-current" />
+                    <span>Pause</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-3.5 w-3.5 fill-current ml-0.5" />
+                    <span>Listen Now</span>
+                  </>
+                )}
               </button>
               <Link 
                 href="/artist"
@@ -216,20 +269,15 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
                     />
                     <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-300">
                       <button 
-                        onClick={() => {
-                          const playlist: Track[] = album.songs.map((song) => ({
-                            id: song.id,
-                            title: song.title,
-                            artistName: artist.stageName,
-                            coverImageUrl: album.coverImageUrl,
-                            audioUrl: song.audioUrl,
-                            durationSeconds: song.durationSeconds,
-                          }));
-                          playTrack(playlist[0]);
-                        }}
+                        onClick={() => handleAlbumPlayToggle(album)}
                         className="h-12 w-12 rounded-full bg-primary text-white flex items-center justify-center hover:scale-105 active:scale-95 transition shadow-lg cursor-pointer"
+                        aria-label={isAlbumPlaying(album) ? 'Pause album' : 'Play album'}
                       >
-                        <Play className="h-5 w-5 fill-current ml-0.5" />
+                        {isAlbumPlaying(album) ? (
+                          <Pause className="h-5 w-5 fill-current" />
+                        ) : (
+                          <Play className="h-5 w-5 fill-current ml-0.5" />
+                        )}
                       </button>
                     </div>
                   </div>
@@ -242,21 +290,24 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
 
                 <div className="border-t border-zinc-800 pt-4 flex items-center justify-end">
                   <button
-                    onClick={() => {
-                      const playlist: Track[] = album.songs.map((song) => ({
-                        id: song.id,
-                        title: song.title,
-                        artistName: artist.stageName,
-                        coverImageUrl: album.coverImageUrl,
-                        audioUrl: song.audioUrl,
-                        durationSeconds: song.durationSeconds,
-                      }));
-                      playTrack(playlist[0]);
-                    }}
-                    className="h-9 px-5 rounded bg-primary hover:bg-primary/90 text-[10px] font-bold uppercase tracking-wider text-white flex items-center gap-1.5 transition active:scale-98 cursor-pointer animate-pulse"
+                    onClick={() => handleAlbumPlayToggle(album)}
+                    className={cn(
+                      'h-9 px-5 rounded bg-primary hover:bg-primary/90 text-[10px] font-bold uppercase tracking-wider text-white flex items-center gap-1.5 transition active:scale-98 cursor-pointer',
+                      !isAlbumPlaying(album) && 'animate-pulse'
+                    )}
+                    aria-label={isAlbumPlaying(album) ? 'Pause' : 'Listen Now'}
                   >
-                    <Play className="h-3.5 w-3.5 fill-current" />
-                    <span>Listen Now</span>
+                    {isAlbumPlaying(album) ? (
+                      <>
+                        <Pause className="h-3.5 w-3.5 fill-current" />
+                        <span>Pause</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="h-3.5 w-3.5 fill-current" />
+                        <span>Listen Now</span>
+                      </>
+                    )}
                   </button>
                 </div>
               </div>
@@ -274,6 +325,7 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
               {albums.flatMap((album) =>
                 album.songs.map((song) => {
                   const isActive = currentTrack?.id === song.id;
+                  const isSongPlaying = isActive && isPlaying;
                   return (
                     <div
                       key={song.id}
@@ -289,24 +341,20 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
                           {song.trackNumber.toString().padStart(2, '0')}
                         </span>
                         <button
-                          onClick={() =>
-                            playTrack({
-                              id: song.id,
-                              title: song.title,
-                              artistName: artist.stageName,
-                              coverImageUrl: album.coverImageUrl,
-                              audioUrl: song.audioUrl,
-                              durationSeconds: song.durationSeconds,
-                            })
-                          }
+                          onClick={() => handleSongPlayToggle(album, song)}
                           className={cn(
                             'h-8 w-8 rounded-full border flex items-center justify-center shrink-0 transition shadow-sm cursor-pointer',
                             isActive
                               ? 'bg-primary border-primary text-white scale-100'
                               : 'border-zinc-800 hover:border-zinc-700 text-zinc-400 hover:text-white bg-zinc-950/40 hover:scale-105 active:scale-95'
                           )}
+                          aria-label={isSongPlaying ? `Pause ${song.title}` : `Play ${song.title}`}
                         >
-                          <Play className="h-3.5 w-3.5 fill-current ml-0.5" />
+                          {isSongPlaying ? (
+                            <Pause className="h-3.5 w-3.5 fill-current" />
+                          ) : (
+                            <Play className="h-3.5 w-3.5 fill-current ml-0.5" />
+                          )}
                         </button>
                         <span className={cn('text-xs font-semibold tracking-wide truncate', isActive ? 'text-primary' : 'text-zinc-200')}>
                           {song.title}
@@ -399,37 +447,37 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
             <h2 className="text-base font-serif font-bold text-white tracking-wider uppercase">Official Shop</h2>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
             {merchItems.map((item) => (
               <div
                 key={item.id}
-                className="glass-card rounded-lg p-5 flex flex-col justify-between hover:border-zinc-700 hover:bg-zinc-900/10 transition-all duration-400 group shadow-md"
+                className="group flex flex-col justify-between rounded-2xl border border-white/15 bg-[#1a1512] p-4 shadow-[0_20px_50px_rgba(0,0,0,0.35)] transition-all duration-300 hover:-translate-y-1 hover:border-primary/35 hover:bg-[#221c18]"
               >
                 <div className="space-y-5 text-left">
-                  <div className="aspect-square rounded bg-zinc-950/65 border border-zinc-900 flex items-center justify-center relative overflow-hidden">
+                  <div className="relative aspect-square overflow-hidden rounded-xl border border-white/10 bg-gradient-to-b from-[#f5ebe0] via-[#efe2d3] to-[#e8d5c0] shadow-inner">
                     {renderProductGraphic(item.title, item.imageUrl)}
                     
                     {item.stockQuantity <= 10 && item.stockQuantity > 0 && (
-                      <span className="absolute top-3 right-3 px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/20 text-[8px] font-bold text-amber-500 uppercase tracking-wider animate-pulse font-mono">
+                      <span className="absolute top-3 right-3 rounded-md border border-amber-500/30 bg-amber-500/95 px-2 py-0.5 font-mono text-[8px] font-bold uppercase tracking-wider text-black">
                         Low Stock
                       </span>
                     )}
                   </div>
 
-                  <div className="space-y-1">
-                    <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest block font-mono">Collector Edition</span>
-                    <h3 className="text-sm font-bold text-white truncate group-hover:text-primary transition-colors">{item.title}</h3>
+                  <div className="space-y-1 px-1">
+                    <span className="block font-mono text-[9px] font-bold uppercase tracking-widest text-primary/90">Collector Edition</span>
+                    <h3 className="truncate text-sm font-bold text-white transition-colors group-hover:text-primary">{item.title}</h3>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between mt-6 pt-3 border-t border-zinc-900">
-                  <span className="text-base font-bold text-white tabular-nums font-mono">
+                <div className="mt-6 flex items-center justify-between border-t border-white/10 px-1 pt-4">
+                  <span className="font-mono text-base font-bold tabular-nums text-white">
                     {formatPrice(item.priceCents)}
                   </span>
                   <button
                     onClick={() => handleAddMerchToCart(item)}
                     disabled={item.stockQuantity === 0}
-                    className="h-9 px-5 rounded bg-primary hover:bg-primary/95 text-white text-[10px] font-bold uppercase tracking-wider transition flex items-center gap-1.5 active:scale-98 disabled:bg-zinc-850 disabled:text-zinc-600 disabled:cursor-not-allowed cursor-pointer"
+                    className="flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-5 text-[10px] font-bold uppercase tracking-wider text-white shadow-lg shadow-primary/20 transition hover:bg-primary/95 active:scale-98 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Purchase</span>

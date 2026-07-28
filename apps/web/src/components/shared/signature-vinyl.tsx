@@ -117,7 +117,11 @@ export function SignatureVinyl() {
           className="absolute bottom-6 left-6 flex h-8 w-8 items-center justify-center rounded-md border border-white/10 bg-zinc-800 shadow-md transition hover:bg-zinc-700 active:scale-95"
           aria-label={isPlaying ? 'Pause' : 'Play'}
         >
-          <div className={cn('h-2.5 w-2.5 rounded-sm', isPlaying ? 'animate-pulse bg-emerald-500' : 'bg-red-500')} />
+          {isPlaying ? (
+            <Pause className="h-3.5 w-3.5 fill-current text-emerald-400" />
+          ) : (
+            <Play className="ml-0.5 h-3.5 w-3.5 fill-current text-zinc-200" />
+          )}
         </button>
 
         <div className="absolute left-12 top-6 flex gap-1.5 font-mono text-[8px] text-zinc-600">
