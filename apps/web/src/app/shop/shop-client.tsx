@@ -100,8 +100,11 @@ export function ShopClient({ products }: ShopClientProps) {
               >
                 <div className="space-y-5 text-left">
                   {/* Bright product stage so merch is fully visible */}
-                  <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-white/10 bg-gradient-to-b from-[#f5ebe0] via-[#efe2d3] to-[#e8d5c0] shadow-inner">
-                    {renderProductGraphic(item.title, item.imageUrl)}
+                  <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-black/5 bg-[#f7f1e8] shadow-[inset_0_1px_0_rgba(255,255,255,0.65)]">
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/70 via-transparent to-[#e8dcc8]/40" />
+                    <div className="relative h-full w-full">
+                      {renderProductGraphic(item.title, item.imageUrl)}
+                    </div>
                     
                     {item.stockQuantity <= 10 && item.stockQuantity > 0 && (
                       <span className="absolute top-3 right-3 rounded-md border border-amber-500/30 bg-amber-500/95 px-2 py-0.5 font-mono text-[8px] font-bold uppercase tracking-wider text-black">

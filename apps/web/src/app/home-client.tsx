@@ -441,50 +441,79 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
         </section>
 
         {/* Merchandise Shop */}
-        <section className="space-y-8 scroll-reveal text-left">
-          <div className="flex items-center gap-2 border-b border-zinc-900 pb-3">
-            <ShoppingCart className="h-4.5 w-4.5 text-primary" />
-            <h2 className="text-base font-serif font-bold text-white tracking-wider uppercase">Official Shop</h2>
+        <section className="space-y-8 text-left">
+          <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-3">
+            <div className="flex items-center gap-2">
+              <ShoppingCart className="h-4.5 w-4.5 text-primary" />
+              <h2 className="text-base font-serif font-bold uppercase tracking-wider text-white">Official Shop</h2>
+            </div>
+            <Link
+              href="/shop"
+              className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 transition hover:text-primary"
+            >
+              View all
+            </Link>
           </div>
           
           <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
-            {merchItems.map((item) => (
-              <div
-                key={item.id}
-                className="group flex flex-col justify-between rounded-2xl border border-white/15 bg-[#1a1512] p-4 shadow-[0_20px_50px_rgba(0,0,0,0.35)] transition-all duration-300 hover:-translate-y-1 hover:border-primary/35 hover:bg-[#221c18]"
-              >
-                <div className="space-y-5 text-left">
-                  <div className="relative aspect-square overflow-hidden rounded-xl border border-white/10 bg-gradient-to-b from-[#f5ebe0] via-[#efe2d3] to-[#e8d5c0] shadow-inner">
-                    {renderProductGraphic(item.title, item.imageUrl)}
-                    
-                    {item.stockQuantity <= 10 && item.stockQuantity > 0 && (
-                      <span className="absolute top-3 right-3 rounded-md border border-amber-500/30 bg-amber-500/95 px-2 py-0.5 font-mono text-[8px] font-bold uppercase tracking-wider text-black">
-                        Low Stock
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="space-y-1 px-1">
-                    <span className="block font-mono text-[9px] font-bold uppercase tracking-widest text-primary/90">Collector Edition</span>
-                    <h3 className="truncate text-sm font-bold text-white transition-colors group-hover:text-primary">{item.title}</h3>
-                  </div>
-                </div>
-
-                <div className="mt-6 flex items-center justify-between border-t border-white/10 px-1 pt-4">
-                  <span className="font-mono text-base font-bold tabular-nums text-white">
-                    {formatPrice(item.priceCents)}
-                  </span>
-                  <button
-                    onClick={() => handleAddMerchToCart(item)}
-                    disabled={item.stockQuantity === 0}
-                    className="flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-5 text-[10px] font-bold uppercase tracking-wider text-white shadow-lg shadow-primary/20 transition hover:bg-primary/95 active:scale-98 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>Purchase</span>
-                  </button>
-                </div>
+            {merchItems.length === 0 ? (
+              <div className="col-span-full rounded-2xl border border-dashed border-white/10 py-16 text-center font-mono text-sm text-zinc-400">
+                No merch listed yet.
               </div>
-            ))}
+            ) : (
+              merchItems.map((item) => (
+                <div
+                  key={item.id}
+                  className="group flex flex-col justify-between rounded-2xl border border-white/20 bg-[#1f1915] p-4 shadow-[0_20px_50px_rgba(0,0,0,0.35)] transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:bg-[#2a221c] hover:shadow-[0_24px_60px_rgba(217,95,48,0.14)]"
+                >
+                  <div className="space-y-5 text-left">
+                    {/* Bright product stage — same treatment as /shop */}
+                    <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-black/5 bg-[#f7f1e8] shadow-[inset_0_1px_0_rgba(255,255,255,0.65)]">
+                      <div className="absolute inset-0 bg-gradient-to-b from-white/70 via-transparent to-[#e8dcc8]/40 pointer-events-none" />
+                      <div className="relative h-full w-full">
+                        {renderProductGraphic(item.title, item.imageUrl)}
+                      </div>
+                      
+                      {item.stockQuantity <= 10 && item.stockQuantity > 0 && (
+                        <span className="absolute top-3 right-3 rounded-md border border-amber-600/20 bg-amber-400 px-2 py-0.5 font-mono text-[8px] font-bold uppercase tracking-wider text-black shadow-sm">
+                          Low Stock
+                        </span>
+                      )}
+                      {item.stockQuantity === 0 && (
+                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#0f0a08]/65">
+                          <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-white">
+                            Out of Stock
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-1 px-1">
+                      <span className="block font-mono text-[9px] font-bold uppercase tracking-widest text-primary">
+                        Collector Edition
+                      </span>
+                      <h3 className="truncate text-base font-bold text-white transition-colors group-hover:text-primary">
+                        {item.title}
+                      </h3>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 flex items-center justify-between border-t border-white/15 px-1 pt-4">
+                    <span className="font-mono text-lg font-bold tabular-nums text-white">
+                      {formatPrice(item.priceCents)}
+                    </span>
+                    <button
+                      onClick={() => handleAddMerchToCart(item)}
+                      disabled={item.stockQuantity === 0}
+                      className="flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-5 text-[10px] font-bold uppercase tracking-wider text-white shadow-lg shadow-primary/25 transition hover:bg-primary/95 active:scale-98 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500 disabled:shadow-none"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Purchase</span>
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </section>
       </div>
