@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
-import { prisma } from '@repo/database';
+import { readLiveStories } from '@/lib/live-stories';
+import { readLiveStatus } from '@/lib/live-status';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,88 +9,22 @@ export async function GET(req: NextRequest) {
 
   const customReadable = new ReadableStream({
     async start(controller) {
+      let sending = false;
       const sendUpdate = async () => {
+        if (sending || req.signal.aborted) return;
+        sending = true;
         try {
           // Fetch comments
-          const comments = await prisma.supportContribution.findMany({
-            where: {
-              AND: [
-                { comment: { not: null } },
-                { comment: { not: '' } },
-                { stripeSessionId: { not: null } },
-              ]
-            },
-            orderBy: { createdAt: 'desc' },
-            take: 30,
-            select: {
-              id: true,
-              comment: true,
-              createdAt: true,
-              amountCents: true,
-            },
-          });
+          const comments = await readLiveStories();
 
-          // Fetch live concert status
-          const activeEvent = await prisma.event.findFirst({
-            orderBy: { eventDate: 'asc' },
-            include: {
-              artist: {
-                include: {
-                  albums: {
-                    include: {
-                      songs: {
-                        orderBy: { trackNumber: 'asc' },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          });
-
-          let currentSong = null;
-          let trackProgress = null;
-          if (activeEvent) {
-            const songs = activeEvent.artist.albums[0]?.songs || [];
-            const totalSongs = songs.length || 10;
-            const cycleTimeSeconds = 180;
-            const currentUnix = Math.floor(Date.now() / 1000);
-            const trackIndex = Math.floor(currentUnix / cycleTimeSeconds) % totalSongs;
-            const progressSeconds = currentUnix % cycleTimeSeconds;
-            const resolvedSong = songs[trackIndex] || null;
-
-            if (resolvedSong) {
-              currentSong = {
-                id: resolvedSong.id,
-                title: resolvedSong.title,
-                trackNumber: resolvedSong.trackNumber,
-                durationSeconds: resolvedSong.durationSeconds,
-                progressSeconds: Math.min(progressSeconds, resolvedSong.durationSeconds),
-              };
-            }
-            trackProgress = {
-              current: trackIndex + 1,
-              total: totalSongs,
-            };
-          }
-
-          const payload = {
-            comments,
-            liveStatus: activeEvent
-              ? {
-                  eventId: activeEvent.id,
-                  venueName: activeEvent.venueName,
-                  venueAddress: activeEvent.venueAddress,
-                  tourName: activeEvent.title,
-                  currentSong,
-                  setlistProgress: trackProgress,
-                }
-              : null,
-          };
-
+          const liveStatus = await readLiveStatus();
+          const payload = { comments, liveStatus };
+          if (req.signal.aborted) return;
           controller.enqueue(encoder.encode(`data: ${JSON.stringify(payload)}\n\n`));
         } catch (err) {
           console.error('SSE data fetch failed:', err);
+        } finally {
+          sending = false;
         }
       };
 
@@ -112,7 +47,8 @@ export async function GET(req: NextRequest) {
     headers: {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache, no-transform',
-      'Connection': 'keep-alive',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
     },
   });
 }

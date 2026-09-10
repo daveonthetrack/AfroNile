@@ -1,13 +1,20 @@
 'use client';
 
 import { FormEvent, useState } from 'react';
-import { ExpressCheckoutElement, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
+import {
+  AddressElement,
+  ExpressCheckoutElement,
+  PaymentElement,
+  useElements,
+  useStripe,
+} from '@stripe/react-stripe-js';
 
 interface StripePaymentFormProps {
   clientSecret: string;
   returnUrl: string;
   submitLabel: string;
   onSuccess?: () => void;
+  needsShipping?: boolean;
 }
 
 export function StripePaymentForm({
@@ -15,6 +22,7 @@ export function StripePaymentForm({
   returnUrl,
   submitLabel,
   onSuccess,
+  needsShipping = false,
 }: StripePaymentFormProps) {
   const stripe = useStripe();
   const elements = useElements();
@@ -82,10 +90,14 @@ export function StripePaymentForm({
         <span className="h-px flex-1 bg-white/10" />
       </div>
 
+      {needsShipping && <AddressElement options={{ mode: 'shipping' }} />}
       <PaymentElement options={{ layout: 'tabs' }} />
 
       {error && (
-        <p role="alert" className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-xs text-red-300">
+        <p
+          role="alert"
+          className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-xs text-red-300"
+        >
           {error}
         </p>
       )}

@@ -3,6 +3,8 @@ import { prisma } from '@repo/database';
 import Stripe from 'stripe';
 import { getStripeSecretKey, getStripeWebhookSecret } from '@/lib/env';
 import { fulfillOrder } from '@/lib/fulfillment';
+import { reconcileRefund } from '@/lib/refunds';
+import { escapeHtml } from '@/lib/escape-html';
 import { AuditService } from '@/lib/services/audit.service';
 
 export const dynamic = 'force-dynamic';
@@ -45,8 +47,8 @@ async function sendEmailNotification(to: string, subject: string, htmlContent: s
 }
 
 export async function POST(req: NextRequest) {
-  const clientIp = req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for') || '127.0.0.1';
-  let claimedEventId: string | null = null;
+  const clientIp =
+    req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for') || '127.0.0.1';
 
   try {
     const rawBody = await req.text();
@@ -59,40 +61,36 @@ export async function POST(req: NextRequest) {
     let event: Stripe.Event;
 
     try {
-      event = getStripeClient().webhooks.constructEvent(rawBody, signature, getStripeWebhookSecret());
+      event = getStripeClient().webhooks.constructEvent(
+        rawBody,
+        signature,
+        getStripeWebhookSecret(),
+      );
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Unknown error';
       console.error('Stripe Webhook Signature Verification Failed:', message);
       return NextResponse.json({ error: `Webhook Error: ${message}` }, { status: 400 });
     }
 
-    try {
-      await prisma.processedStripeEvent.create({
-        data: {
-          eventId: event.id,
-          eventType: event.type,
-        },
-      });
-      claimedEventId = event.id;
-    } catch (error: unknown) {
-      const code = typeof error === 'object' && error && 'code' in error ? error.code : undefined;
-      if (code === 'P2002') {
-        return NextResponse.json({ received: true, duplicate: true }, { status: 200 });
-      }
-      throw error;
-    }
+    const processed = await prisma.processedStripeEvent.findUnique({
+      where: { eventId: event.id },
+    });
+    if (processed) return NextResponse.json({ received: true, duplicate: true });
+    // Mark completion only after business operations succeed. Atomic order/contribution
+    // transitions below protect against simultaneous deliveries and crash retries.
 
     const origin = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 
     // 2. Dispatch Event Type
     switch (event.type) {
+      case 'checkout.session.async_payment_succeeded':
       case 'checkout.session.completed':
       case 'payment_intent.succeeded': {
         // Support both legacy Checkout Sessions and the Elements PaymentIntent flow.
         // Keeping the normalized session shape lets existing fulfillment remain
         // idempotent while Apple Pay is confirmed through PaymentIntents.
         const session =
-          event.type === 'checkout.session.completed'
+          event.type !== 'payment_intent.succeeded'
             ? (event.data.object as Stripe.Checkout.Session)
             : ({
                 id: (event.data.object as Stripe.PaymentIntent).id,
@@ -127,7 +125,8 @@ export async function POST(req: NextRequest) {
             session.payment_status !== 'paid' ||
             session.currency !== 'usd' ||
             session.amount_total !== order.totalAmountCents ||
-            (session.id !== order.stripeSessionId && session.payment_intent !== order.stripePaymentIntentId)
+            (session.id !== order.stripeSessionId &&
+              session.payment_intent !== order.stripePaymentIntentId)
           ) {
             console.error(`Stripe checkout verification failed for order ${orderId}.`);
             break;
@@ -145,9 +144,12 @@ export async function POST(req: NextRequest) {
           let receiptUrl: string | undefined;
           try {
             if (session.payment_intent) {
-              const pi = await getStripeClient().paymentIntents.retrieve(session.payment_intent as string, {
-                expand: ['latest_charge'],
-              });
+              const pi = await getStripeClient().paymentIntents.retrieve(
+                session.payment_intent as string,
+                {
+                  expand: ['latest_charge'],
+                },
+              );
               const charge = pi.latest_charge as Stripe.Charge | undefined;
               receiptUrl = charge?.receipt_url || undefined;
             }
@@ -160,7 +162,7 @@ export async function POST(req: NextRequest) {
             order,
             session.id,
             (session.payment_intent as string) || undefined,
-            receiptUrl || undefined
+            receiptUrl || undefined,
           );
 
           // Retrieve generated downloads for digital products
@@ -178,15 +180,15 @@ export async function POST(req: NextRequest) {
                 (item) => `
               <div style="padding: 10px 0; border-bottom: 1px solid #222; display: flex; justify-content: space-between; font-size: 13px;">
                 <div>
-                  <strong style="color: #fff;">${item.product.title}</strong>
-                  <span style="color: #888; font-size: 11px; block; font-family: monospace;">SKU: ${item.product.sku}</span>
+                  <strong style="color: #fff;">${escapeHtml(item.product.title)}</strong>
+                  <span style="color: #888; font-size: 11px; block; font-family: monospace;">SKU: ${escapeHtml(item.product.sku)}</span>
                 </div>
                 <div style="color: #ccc; text-align: right;">
                   <span>${item.quantity}x</span> &bull;
                   <span>$${((item.unitPriceCents * item.quantity) / 100).toFixed(2)}</span>
                 </div>
               </div>
-            `
+            `,
               )
               .join('');
 
@@ -201,9 +203,9 @@ export async function POST(req: NextRequest) {
                   <div style="margin-bottom: 12px; font-family: monospace; font-size: 12px;">
                     <span style="color: #ff3366;">Ticket #${idx + 1}:</span>
                     <p style="color: #fff; margin: 3px 0; word-break: break-all;">${t.qrCodeHash}</p>
-                    <small style="color: #666;">Scan QR at gate for "${t.eventTitle}" at "${t.venueName}"</small>
+                    <small style="color: #666;">Scan QR at gate for "${escapeHtml(t.eventTitle)}" at "${escapeHtml(t.venueName)}"</small>
                   </div>
-                `
+                `,
                   )
                   .join('')}
               </div>
@@ -219,12 +221,12 @@ export async function POST(req: NextRequest) {
                   .map(
                     (d) => `
                   <div style="margin-bottom: 12px; font-size: 12px;">
-                    <span style="color: #fff; font-weight: bold;">${d.product.title}</span>
+                    <span style="color: #fff; font-weight: bold;">${escapeHtml(d.product.title)}</span>
                     <p style="margin: 5px 0 0 0;">
                       <a href="${origin}/api/downloads/${d.downloadToken}" style="display: inline-block; padding: 6px 12px; background: #6366f1; color: #fff; text-decoration: none; border-radius: 4px; font-size: 11px; font-weight: bold; font-family: sans-serif;">Download Tracklist</a>
                     </p>
                   </div>
-                `
+                `,
                   )
                   .join('')}
               </div>
@@ -235,7 +237,7 @@ export async function POST(req: NextRequest) {
               <div style="margin-top: 20px; font-size: 12px; color: #aaa; text-align: right; line-height: 1.5;">
                 <div>Subtotal: $${((order.totalAmountCents - order.taxCents - order.shippingCents) / 100).toFixed(2)}</div>
                 ${order.shippingCents > 0 ? `<div>Shipping: $${(order.shippingCents / 100).toFixed(2)}</div>` : ''}
-                ${order.taxCents > 0 ? `<div>Sales Tax (8%): $${(order.taxCents / 100).toFixed(2)}</div>` : ''}
+                ${order.taxCents > 0 ? `<div>Sales Tax: $${(order.taxCents / 100).toFixed(2)}</div>` : ''}
                 <div style="font-size: 14px; color: #fff; font-weight: bold; margin-top: 5px;">Total Paid: $${(order.totalAmountCents / 100).toFixed(2)}</div>
               </div>
             `;
@@ -268,7 +270,7 @@ export async function POST(req: NextRequest) {
             await sendEmailNotification(
               order.user.email,
               `Your AfroNile Receipt & Order Confirmation [${order.orderNumber || 'Artifacts'}]`,
-              emailHtml
+              emailHtml,
             );
           }
         }
@@ -285,74 +287,79 @@ export async function POST(req: NextRequest) {
             const contributionAmount = session.amount_total || contribution.amountCents;
             const fulfilledContribution =
               session.payment_status === 'paid' &&
+              session.currency === 'usd' &&
               session.amount_total === contribution.amountCents
-              ? await prisma.$transaction(async (tx) => {
-                  const markedPaid = await tx.supportContribution.updateMany({
-                    where: { id: contributionId, stripeSessionId: null },
-                    data: {
-                      stripeSessionId: session.id,
-                      amountCents: contributionAmount,
-                    },
-                  });
-                  if (markedPaid.count === 0) return false;
-
-                  await tx.transaction.create({
-                    data: {
-                      type: 'DONATION',
-                      amountCents: contributionAmount,
-                      stripeSessionId: session.id,
-                    },
-                  });
-                  await tx.analyticsEvent.create({
-                    data: {
-                      eventType: 'DONATION_SUCCESS',
-                      userId: contribution.userId || null,
-                      details: JSON.stringify({
-                        contributionId: contribution.id,
+                ? await prisma.$transaction(async (tx) => {
+                    const markedPaid = await tx.supportContribution.updateMany({
+                      where: { id: contributionId, stripeSessionId: null },
+                      data: {
+                        stripeSessionId: session.id,
                         amountCents: contributionAmount,
-                      }),
-                    },
-                  });
-                  const today = new Date();
-                  today.setUTCHours(0, 0, 0, 0);
-                  await tx.revenueReport.upsert({
-                    where: { date: today },
-                    update: {
-                      grossRevenueCents: { increment: contributionAmount },
-                      netRevenueCents: { increment: contributionAmount },
-                      donationsCents: { increment: contributionAmount },
-                    },
-                    create: {
-                      date: today,
-                      grossRevenueCents: contributionAmount,
-                      netRevenueCents: contributionAmount,
-                      salesCents: 0,
-                      donationsCents: contributionAmount,
-                      refundsCents: 0,
-                      orderCount: 0,
-                    },
-                  });
-                  return true;
-                })
-              : false;
+                      },
+                    });
+                    if (markedPaid.count === 0) return false;
+
+                    await tx.transaction.create({
+                      data: {
+                        type: 'DONATION',
+                        amountCents: contributionAmount,
+                        stripeSessionId: session.id,
+                      },
+                    });
+                    await tx.analyticsEvent.create({
+                      data: {
+                        eventType: 'DONATION_SUCCESS',
+                        userId: contribution.userId || null,
+                        details: JSON.stringify({
+                          contributionId: contribution.id,
+                          amountCents: contributionAmount,
+                        }),
+                      },
+                    });
+                    const today = new Date();
+                    today.setUTCHours(0, 0, 0, 0);
+                    await tx.revenueReport.upsert({
+                      where: { date: today },
+                      update: {
+                        grossRevenueCents: { increment: contributionAmount },
+                        netRevenueCents: { increment: contributionAmount },
+                        donationsCents: { increment: contributionAmount },
+                      },
+                      create: {
+                        date: today,
+                        grossRevenueCents: contributionAmount,
+                        netRevenueCents: contributionAmount,
+                        salesCents: 0,
+                        donationsCents: contributionAmount,
+                        refundsCents: 0,
+                        orderCount: 0,
+                      },
+                    });
+                    return true;
+                  })
+                : false;
 
             if (fulfilledContribution) {
-            const donorEmail = contribution.email || contribution.user?.email;
-            if (donorEmail) {
-              const supportHtml = `
+              const donorEmail = contribution.email || contribution.user?.email;
+              if (donorEmail) {
+                const supportHtml = `
                 <div style="font-family: sans-serif; background-color: #0b0b0b; color: #ffffff; padding: 30px; border-radius: 12px; max-width: 600px; margin: 0 auto; border: 1px solid #222;">
                   <h1 style="color: #ff3366; text-align: center; font-size: 24px; font-weight: 800; margin-bottom: 20px;">Thank You for Supporting AfroNile</h1>
                   <p style="font-size: 16px; color: #ccc; line-height: 1.6;">We received your live support contribution of <strong>$${((session.amount_total || contribution.amountCents) / 100).toFixed(2)}</strong> during the concert performance!</p>
                   <p style="font-size: 15px; color: #ff3366; font-style: italic; text-align: center; margin: 20px 0; background-color: #121212; padding: 15px; border-radius: 8px; border: 1px solid #333;">
-                    "${contribution.comment || 'Supported the show!'}"
+                    "${escapeHtml(contribution.comment || 'Supported the show!')}"
                   </p>
                   <p style="font-size: 14px; color: #aaa; line-height: 1.6;">Your contribution directly funds independent Nile Wave music production and live events with zero middle-men.</p>
                   <hr style="border: 0; border-top: 1px solid #333; margin: 20px 0;" />
                   <p style="font-size: 12px; color: #555; text-align: center;">Transaction ID: ${session.id}</p>
                 </div>
               `;
-              await sendEmailNotification(donorEmail, 'Thank You for Supporting AfroNile!', supportHtml);
-            }
+                await sendEmailNotification(
+                  donorEmail,
+                  'Thank You for Supporting AfroNile!',
+                  supportHtml,
+                );
+              }
             }
           } else {
             console.error(`Support contribution ${contributionId} not found for webhook session.`);
@@ -377,19 +384,20 @@ export async function POST(req: NextRequest) {
             });
 
             if (!order) return;
+            const claimed = await tx.order.updateMany({
+              where: { id: order.id, status: 'PENDING' },
+              data: { status: 'FAILED', fulfillmentStatus: 'FAILED' },
+            });
+            if (claimed.count === 0) return;
 
             await Promise.all(
               order.orderItems.map((item) =>
                 tx.product.update({
                   where: { id: item.productId },
                   data: { stockQuantity: { increment: item.quantity } },
-                })
-              )
+                }),
+              ),
             );
-            await tx.order.update({
-              where: { id: order.id },
-              data: { status: 'FAILED', fulfillmentStatus: 'FAILED' },
-            });
           });
         }
 
@@ -424,19 +432,20 @@ export async function POST(req: NextRequest) {
             });
 
             if (!order) return;
+            const claimed = await tx.order.updateMany({
+              where: { id: order.id, status: 'PENDING' },
+              data: { status: 'FAILED', fulfillmentStatus: 'FAILED' },
+            });
+            if (claimed.count === 0) return;
 
             await Promise.all(
               order.orderItems.map((item) =>
                 tx.product.update({
                   where: { id: item.productId },
                   data: { stockQuantity: { increment: item.quantity } },
-                })
-              )
+                }),
+              ),
             );
-            await tx.order.update({
-              where: { id: order.id },
-              data: { status: 'FAILED', fulfillmentStatus: 'FAILED' },
-            });
           });
         }
 
@@ -453,72 +462,18 @@ export async function POST(req: NextRequest) {
 
       case 'charge.refunded': {
         const charge = event.data.object as Stripe.Charge;
-        const order = await prisma.order.findFirst({
-          where: { stripePaymentIntentId: charge.payment_intent as string },
-          include: { orderItems: true },
-        });
-
-        if (order && charge.amount_refunded >= order.totalAmountCents && order.status !== 'REFUNDED') {
-          await prisma.$transaction(async (tx) => {
-            await tx.order.update({
-              where: { id: order.id },
-              data: {
-                status: 'REFUNDED',
-                refundStatus: 'REFUNDED',
-                fulfillmentStatus: 'REFUNDED',
-              },
+        const paymentIntentId =
+          typeof charge.payment_intent === 'string'
+            ? charge.payment_intent
+            : charge.payment_intent?.id;
+        if (paymentIntentId && charge.currency === 'usd') {
+          const refund = await reconcileRefund(paymentIntentId, charge.amount_refunded);
+          if (refund)
+            await AuditService.record({
+              action: 'COMMERCE_ORDER_REFUNDED',
+              details: `Order ${refund.orderId}: refund recorded for ${refund.refundedCents} cents.`,
+              ipAddress: clientIp,
             });
-            await tx.payment.updateMany({
-              where: { orderId: order.id },
-              data: { status: 'refunded' },
-            });
-            await tx.transaction.create({
-              data: {
-                orderId: order.id,
-                type: 'REFUND',
-                amountCents: -charge.amount_refunded,
-                stripeSessionId: order.stripeSessionId,
-              },
-            });
-            await Promise.all(
-              order.orderItems.map((item) =>
-                tx.product.update({
-                  where: { id: item.productId },
-                  data: { stockQuantity: { increment: item.quantity } },
-                })
-              )
-            );
-            await tx.ticket.deleteMany({
-              where: { orderItemId: { in: order.orderItems.map((i) => i.id) } },
-            });
-            await tx.download.deleteMany({
-              where: { orderId: order.id },
-            });
-
-            const today = new Date();
-            today.setUTCHours(0, 0, 0, 0);
-            await tx.revenueReport.upsert({
-              where: { date: today },
-              update: {
-                netRevenueCents: { decrement: charge.amount_refunded },
-                refundsCents: { increment: charge.amount_refunded },
-              },
-              create: {
-                date: today,
-                grossRevenueCents: 0,
-                netRevenueCents: -charge.amount_refunded,
-                salesCents: 0,
-                donationsCents: 0,
-                refundsCents: charge.amount_refunded,
-                orderCount: 0,
-              },
-            });
-          });
-          await AuditService.record({
-            action: 'COMMERCE_ORDER_REFUNDED',
-            details: `Order ID ${order.id} refunded. Value: $${(charge.amount_refunded / 100).toFixed(2)}`,
-            ipAddress: clientIp,
-          });
         }
         break;
       }
@@ -565,17 +520,17 @@ export async function POST(req: NextRequest) {
       ipAddress: clientIp,
     });
 
+    try {
+      await prisma.processedStripeEvent.create({
+        data: { eventId: event.id, eventType: event.type },
+      });
+    } catch (error: unknown) {
+      if (!(error && typeof error === 'object' && 'code' in error && error.code === 'P2002'))
+        throw error;
+    }
     return NextResponse.json({ received: true }, { status: 200 });
   } catch (error: unknown) {
-    if (claimedEventId) {
-      await prisma.processedStripeEvent.deleteMany({
-        where: { eventId: claimedEventId },
-      }).catch((deleteError) => {
-        console.error('Failed to release Stripe webhook event claim:', deleteError);
-      });
-    }
-    const message = error instanceof Error ? error.message : 'Unknown error';
     console.error('Stripe Webhook processing error:', error);
-    return NextResponse.json({ error: 'Internal Server Error', message }, { status: 500 });
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }
 }

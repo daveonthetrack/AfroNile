@@ -1,16 +1,12 @@
+import { pageMetadata } from '@/lib/site';
 import React from 'react';
+import QRCode from 'qrcode';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { prisma } from '@repo/database';
 import { TicketsClient } from './tickets-client';
-import type { Metadata } from 'next';
 
 export const revalidate = 0;
-
-export const metadata: Metadata = {
-  title: 'My Digital Tickets | AfroNile',
-  description: 'Access your purchased concert tickets and scan codes. Verify ticket hash status and entry instructions.',
-};
 
 import { verifyToken } from '@repo/auth';
 import { getJwtSecret } from '@/lib/env';
@@ -38,7 +34,6 @@ export default async function MyTicketsPage() {
     redirect('/login?redirect=/tickets');
   }
 
-
   // Fetch the user ID
   const user = await prisma.user.findUnique({
     where: { email: userEmail },
@@ -54,7 +49,7 @@ export default async function MyTicketsPage() {
       orderItem: {
         order: {
           userId: user.id,
-          status: 'PAID',
+          status: { in: ['PAID', 'SHIPPED'] },
         },
       },
     },
@@ -73,9 +68,25 @@ export default async function MyTicketsPage() {
     },
   });
 
+  const ticketsWithQr = await Promise.all(
+    tickets.map(async (ticket) => ({
+      ...ticket,
+      qrCodeDataUrl: await QRCode.toDataURL(ticket.qrCodeHash, {
+        width: 256,
+        margin: 4,
+        errorCorrectionLevel: 'M',
+      }),
+    })),
+  );
+
   return (
     <div className="max-w-5xl mx-auto px-4 py-12">
-      <TicketsClient tickets={tickets} />
+      <TicketsClient tickets={ticketsWithQr} />
     </div>
   );
 }
+
+export const metadata = {
+  ...pageMetadata('My Tickets', 'Access your AfroNile concert tickets.', '/tickets'),
+  robots: { index: false, follow: false },
+};

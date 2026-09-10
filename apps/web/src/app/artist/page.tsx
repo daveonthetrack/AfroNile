@@ -1,14 +1,9 @@
+import { pageMetadata } from '@/lib/site';
 import React from 'react';
 import { prisma } from '@repo/database';
 import { ArtistClient } from './artist-client';
-import type { Metadata } from 'next';
 
 export const revalidate = 0;
-
-export const metadata: Metadata = {
-  title: 'Biography & Documentary | AfroNile',
-  description: 'Uncover the story, origins, and cryptographic musical architecture of AfroNile.',
-};
 
 export default async function ArtistDocPage() {
   const artist = await prisma.artist.findFirst({
@@ -18,7 +13,7 @@ export default async function ArtistDocPage() {
   if (!artist) {
     return (
       <div className="text-center py-12 text-zinc-500 font-mono">
-        Artist profile data not found. Please run the seed script.
+        The artist profile is being prepared. Please check back soon.
       </div>
     );
   }
@@ -34,3 +29,9 @@ export default async function ArtistDocPage() {
     />
   );
 }
+
+export const metadata = pageMetadata(
+  'About AfroNile',
+  'Meet Selamino and Dave On The Track: Ethiopian musical heritage and modern global production.',
+  '/artist',
+);

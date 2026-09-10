@@ -31,6 +31,8 @@ function formatDate(dateString: string) {
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: 'UTC',
+    timeZoneName: 'short',
   });
 }
 
@@ -55,7 +57,8 @@ function statusStyles(status: string) {
 
 export function OrdersClient({ orders }: OrdersClientProps) {
   const hasTickets = (order: Order) =>
-    order.status === 'PAID' && order.items.some((item) => item.type === 'TICKET_DIGITAL');
+    ['PAID', 'SHIPPED'].includes(order.status) &&
+    order.items.some((item) => item.type === 'TICKET_DIGITAL');
 
   return (
     <div className="space-y-12 select-none">
@@ -122,7 +125,9 @@ export function OrdersClient({ orders }: OrdersClientProps) {
 
                 <div className="flex items-center gap-4">
                   <div className="text-right">
-                    <p className="text-lg font-bold text-white">{formatCurrency(order.totalAmountCents)}</p>
+                    <p className="text-lg font-bold text-white">
+                      {formatCurrency(order.totalAmountCents)}
+                    </p>
                     <p className="text-[10px] text-zinc-500 uppercase tracking-wider">
                       {order.itemCount} {order.itemCount === 1 ? 'item' : 'items'}
                     </p>

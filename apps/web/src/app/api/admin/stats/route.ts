@@ -36,10 +36,7 @@ export async function GET(req: NextRequest) {
     // a. Orders count by status
     const totalOrders = await prisma.order.count({
       where: {
-        OR: [
-          paidOrderWhere,
-          { status: 'PENDING', stripePaymentIntentId: { not: null } },
-        ],
+        OR: [paidOrderWhere, { status: 'PENDING', stripePaymentIntentId: { not: null } }],
       },
     });
     const paidOrders = await prisma.order.count({
@@ -52,13 +49,12 @@ export async function GET(req: NextRequest) {
       where: paidOrderWhere,
     });
 
-    const revenueResult = await prisma.order.aggregate({
-      where: paidOrderWhere,
-      _sum: {
-        totalAmountCents: true
-      }
+    // Financial totals follow posted ledger entries, including partial refunds.
+    const salesLedger = await prisma.transaction.aggregate({
+      where: { orderId: { not: null }, type: { in: ['CHARGE', 'REFUND'] } },
+      _sum: { amountCents: true },
     });
-    const totalSalesCents = revenueResult._sum.totalAmountCents || 0;
+    const totalSalesCents = salesLedger._sum.amountCents ?? 0;
 
     // b. Support Contributions (Donations) Metrics
     const totalDonationsCount = await prisma.supportContribution.count({
@@ -67,8 +63,8 @@ export async function GET(req: NextRequest) {
     const donationSumResult = await prisma.supportContribution.aggregate({
       where: paidContributionWhere,
       _sum: {
-        amountCents: true
-      }
+        amountCents: true,
+      },
     });
     const totalDonationsCents = donationSumResult._sum.amountCents || 0;
 
@@ -80,63 +76,25 @@ export async function GET(req: NextRequest) {
     // d. Tickets and scanning rate
     const totalTickets = await prisma.ticket.count();
     const scannedTickets = await prisma.ticket.count({
-      where: { isScanned: true }
+      where: { isScanned: true },
     });
 
-    // e. Today, Month, Year Revenue ranges
-    const salesTodayResult = await prisma.order.aggregate({
-      where: {
-        ...paidOrderWhere,
-        createdAt: { gte: startOfToday },
-      },
-      _sum: { totalAmountCents: true },
+    // Revenue belongs to the day a charge/refund was posted, not order creation.
+    const revenueSince = async (since: Date) => {
+      const result = await prisma.transaction.aggregate({
+        where: { createdAt: { gte: since }, type: { in: ['CHARGE', 'DONATION', 'REFUND'] } },
+        _sum: { amountCents: true },
+      });
+      return result._sum.amountCents ?? 0;
+    };
+    const [revenueToday, revenueMonth, revenueYear] = await Promise.all([
+      revenueSince(startOfToday),
+      revenueSince(startOfMonth),
+      revenueSince(startOfYear),
+    ]);
+    const ordersTodayCount = await prisma.transaction.count({
+      where: { type: 'CHARGE', orderId: { not: null }, createdAt: { gte: startOfToday } },
     });
-    const donationsTodayResult = await prisma.supportContribution.aggregate({
-      where: {
-        ...paidContributionWhere,
-        createdAt: { gte: startOfToday },
-      },
-      _sum: { amountCents: true },
-    });
-    const revenueToday = (salesTodayResult._sum.totalAmountCents || 0) + (donationsTodayResult._sum.amountCents || 0);
-    const ordersTodayCount = await prisma.order.count({
-      where: {
-        ...paidOrderWhere,
-        createdAt: { gte: startOfToday },
-      }
-    });
-
-    const salesMonthResult = await prisma.order.aggregate({
-      where: {
-        ...paidOrderWhere,
-        createdAt: { gte: startOfMonth },
-      },
-      _sum: { totalAmountCents: true },
-    });
-    const donationsMonthResult = await prisma.supportContribution.aggregate({
-      where: {
-        ...paidContributionWhere,
-        createdAt: { gte: startOfMonth },
-      },
-      _sum: { amountCents: true },
-    });
-    const revenueMonth = (salesMonthResult._sum.totalAmountCents || 0) + (donationsMonthResult._sum.amountCents || 0);
-
-    const salesYearResult = await prisma.order.aggregate({
-      where: {
-        ...paidOrderWhere,
-        createdAt: { gte: startOfYear },
-      },
-      _sum: { totalAmountCents: true },
-    });
-    const donationsYearResult = await prisma.supportContribution.aggregate({
-      where: {
-        ...paidContributionWhere,
-        createdAt: { gte: startOfYear },
-      },
-      _sum: { amountCents: true },
-    });
-    const revenueYear = (salesYearResult._sum.totalAmountCents || 0) + (donationsYearResult._sum.amountCents || 0);
 
     // f. Refunds
     const refundsResult = await prisma.transaction.aggregate({
@@ -149,35 +107,42 @@ export async function GET(req: NextRequest) {
     const averageOrderValue = paidOrders > 0 ? Math.round(totalSalesCents / paidOrders) : 0;
 
     // h. Conversion Rate (Checkout Init vs Checkout Success)
-    const checkoutInitCount = await prisma.analyticsEvent.count({ where: { eventType: 'CHECKOUT_INIT' } });
-    const checkoutSuccessCount = await prisma.analyticsEvent.count({ where: { eventType: 'CHECKOUT_SUCCESS' } });
-    const conversionRate = checkoutInitCount > 0 ? Number(((checkoutSuccessCount / checkoutInitCount) * 100).toFixed(1)) : 0.0;
+    const checkoutInitCount = await prisma.analyticsEvent.count({
+      where: { eventType: 'CHECKOUT_INIT' },
+    });
+    const checkoutSuccessCount = await prisma.analyticsEvent.count({
+      where: { eventType: 'CHECKOUT_SUCCESS' },
+    });
+    const conversionRate =
+      checkoutInitCount > 0
+        ? Number(((checkoutSuccessCount / checkoutInitCount) * 100).toFixed(1))
+        : 0.0;
 
     // i. Sales Category breakdowns
     const ticketSalesResult = await prisma.orderItem.aggregate({
       where: {
         order: paidOrderWhere,
-        product: { type: 'TICKET_DIGITAL' }
+        product: { type: 'TICKET_DIGITAL' },
       },
-      _sum: { quantity: true }
+      _sum: { quantity: true },
     });
     const ticketSalesCount = ticketSalesResult._sum.quantity || 0;
 
     const albumSalesResult = await prisma.orderItem.aggregate({
       where: {
         order: paidOrderWhere,
-        product: { sku: { startsWith: 'ALBUM_' } }
+        product: { sku: { startsWith: 'ALBUM_' } },
       },
-      _sum: { quantity: true }
+      _sum: { quantity: true },
     });
     const albumSalesCount = albumSalesResult._sum.quantity || 0;
 
     const merchSalesResult = await prisma.orderItem.aggregate({
       where: {
         order: paidOrderWhere,
-        product: { type: 'MERCHANDISE' }
+        product: { type: 'MERCHANDISE' },
       },
-      _sum: { quantity: true }
+      _sum: { quantity: true },
     });
     const merchSalesCount = merchSalesResult._sum.quantity || 0;
 
@@ -198,13 +163,16 @@ export async function GET(req: NextRequest) {
         },
       },
     });
-    const topProductsById = new Map<string, {
-      productId: string;
-      title: string;
-      sku: string;
-      quantitySold: number;
-      totalSalesCents: number;
-    }>();
+    const topProductsById = new Map<
+      string,
+      {
+        productId: string;
+        title: string;
+        sku: string;
+        quantitySold: number;
+        totalSalesCents: number;
+      }
+    >();
     for (const item of paidOrderItems) {
       const current = topProductsById.get(item.productId) || {
         productId: item.productId,
@@ -225,24 +193,21 @@ export async function GET(req: NextRequest) {
     const recentOrders = await prisma.order.findMany({
       take: 50,
       where: {
-        OR: [
-          paidOrderWhere,
-          { status: 'PENDING', stripePaymentIntentId: { not: null } },
-        ],
+        OR: [paidOrderWhere, { status: 'PENDING', stripePaymentIntentId: { not: null } }],
       },
       orderBy: { createdAt: 'desc' },
       include: {
         user: {
           select: {
-            email: true
-          }
+            email: true,
+          },
         },
         orderItems: {
           include: {
-            product: true
-          }
-        }
-      }
+            product: true,
+          },
+        },
+      },
     });
 
     // l. Recent Donations (limit 50)
@@ -255,15 +220,15 @@ export async function GET(req: NextRequest) {
       include: {
         event: {
           select: {
-            title: true
-          }
-        }
-      }
+            title: true,
+          },
+        },
+      },
     });
 
     // m. Product Inventory
     const inventory = await prisma.product.findMany({
-      orderBy: { stockQuantity: 'asc' }
+      orderBy: { stockQuantity: 'asc' },
     });
 
     // Fetch all events
@@ -272,15 +237,15 @@ export async function GET(req: NextRequest) {
       include: {
         artist: {
           select: {
-            stageName: true
-          }
-        }
-      }
+            stageName: true,
+          },
+        },
+      },
     });
 
     // Fetch all news/devlog posts
     const newsList = await prisma.contentPost.findMany({
-      orderBy: { publishedAt: 'desc' }
+      orderBy: { publishedAt: 'desc' },
     });
 
     const albumsList = await prisma.album.findMany({
@@ -305,8 +270,8 @@ export async function GET(req: NextRequest) {
       include: {
         event: {
           select: {
-            title: true
-          }
+            title: true,
+          },
         },
         orderItem: {
           include: {
@@ -314,74 +279,42 @@ export async function GET(req: NextRequest) {
               include: {
                 user: {
                   select: {
-                    email: true
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
+                    email: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
     });
 
     // o. Time series for charts (30 days of data)
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-    const orders30Days = await prisma.order.findMany({
-      where: {
-        createdAt: {
-          gte: thirtyDaysAgo
-        },
-        ...paidOrderWhere,
-      },
-      select: {
-        createdAt: true,
-        totalAmountCents: true
-      }
+    thirtyDaysAgo.setUTCHours(0, 0, 0, 0);
+    const ledger30Days = await prisma.transaction.findMany({
+      where: { createdAt: { gte: thirtyDaysAgo }, type: { in: ['CHARGE', 'DONATION', 'REFUND'] } },
+      select: { createdAt: true, amountCents: true, type: true, orderId: true },
     });
-
-    const donations30Days = await prisma.supportContribution.findMany({
-      where: {
-        createdAt: {
-          gte: thirtyDaysAgo
-        },
-        ...paidContributionWhere,
-      },
-      select: {
-        createdAt: true,
-        amountCents: true
-      }
-    });
-
-    // Group sales and donations by day
-    const dailyDataMap: { [dateStr: string]: { sales: number; donations: number } } = {};
-    
+    const dailyDataMap: Record<string, { sales: number; donations: number }> = {};
     for (let i = 29; i >= 0; i--) {
       const d = new Date();
-      d.setDate(d.getDate() - i);
-      const dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      dailyDataMap[dateStr] = { sales: 0, donations: 0 };
+      d.setUTCDate(d.getUTCDate() - i);
+      dailyDataMap[d.toISOString().slice(0, 10)] = { sales: 0, donations: 0 };
     }
-
-    orders30Days.forEach(order => {
-      const dateStr = new Date(order.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      if (dailyDataMap[dateStr]) {
-        dailyDataMap[dateStr].sales += order.totalAmountCents;
-      }
-    });
-
-    donations30Days.forEach(donation => {
-      const dateStr = new Date(donation.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      if (dailyDataMap[dateStr]) {
-        dailyDataMap[dateStr].donations += donation.amountCents;
-      }
-    });
+    for (const entry of ledger30Days) {
+      const day = dailyDataMap[entry.createdAt.toISOString().slice(0, 10)];
+      if (day)
+        day[entry.type === 'DONATION' || !entry.orderId ? 'donations' : 'sales'] +=
+          entry.amountCents;
+    }
 
     const timeSeries = Object.entries(dailyDataMap).map(([date, data]) => ({
       date,
       sales: data.sales,
-      donations: data.donations
+      donations: data.donations,
     }));
 
     // 3. Respond with payload
@@ -411,7 +344,7 @@ export async function GET(req: NextRequest) {
         merchSalesCount,
       },
       topProducts,
-      recentOrders: recentOrders.map(order => ({
+      recentOrders: recentOrders.map((order) => ({
         id: order.id,
         orderNumber: order.orderNumber || `AN-${order.id.slice(0, 6).toUpperCase()}`,
         email: order.user?.email || 'Guest',
@@ -426,15 +359,15 @@ export async function GET(req: NextRequest) {
         refundStatus: order.refundStatus,
         fulfillmentStatus: order.fulfillmentStatus,
         createdAt: order.createdAt,
-        items: order.orderItems.map(item => ({
+        items: order.orderItems.map((item) => ({
           id: item.id,
           productTitle: item.product.title,
           sku: item.product.sku,
           quantity: item.quantity,
-          priceCents: item.unitPriceCents
-        }))
+          priceCents: item.unitPriceCents,
+        })),
       })),
-      recentDonations: recentDonations.map(donation => ({
+      recentDonations: recentDonations.map((donation) => ({
         id: donation.id,
         email: donation.email || 'Anonymous',
         amountCents: donation.amountCents,
@@ -442,7 +375,7 @@ export async function GET(req: NextRequest) {
         eventTitle: donation.event?.title || 'General Support',
         createdAt: donation.createdAt,
       })),
-      inventory: inventory.map(product => ({
+      inventory: inventory.map((product) => ({
         id: product.id,
         title: product.title,
         sku: product.sku,
@@ -450,32 +383,32 @@ export async function GET(req: NextRequest) {
         stockQuantity: product.stockQuantity,
         priceCents: product.priceCents,
       })),
-      tickets: ticketsList.map(t => ({
+      tickets: ticketsList.map((t) => ({
         id: t.id,
         qrCodeHash: t.qrCodeHash,
         isScanned: t.isScanned,
         scannedAt: t.scannedAt,
         eventTitle: t.event.title,
-        email: t.orderItem.order.user?.email || 'Guest'
+        email: t.orderItem.order.user?.email || 'Guest',
       })),
-      events: eventsList.map(e => ({
+      events: eventsList.map((e) => ({
         id: e.id,
         title: e.title,
         venueName: e.venueName,
         venueAddress: e.venueAddress,
         eventDate: e.eventDate,
         artistName: e.artist.stageName,
-        artistId: e.artistId
+        artistId: e.artistId,
       })),
-      news: newsList.map(n => ({
+      news: newsList.map((n) => ({
         id: n.id,
         title: n.title,
         slug: n.slug,
         bodyHtml: n.bodyHtml,
         type: n.type,
-        publishedAt: n.publishedAt
+        publishedAt: n.publishedAt,
       })),
-      albums: albumsList.map(a => ({
+      albums: albumsList.map((a) => ({
         id: a.id,
         title: a.title,
         priceCents: a.priceCents,
@@ -484,7 +417,7 @@ export async function GET(req: NextRequest) {
         artistName: a.artist.stageName,
         songCount: a._count.songs,
       })),
-      songs: songsList.map(s => ({
+      songs: songsList.map((s) => ({
         id: s.id,
         albumId: s.albumId,
         albumTitle: s.album.title,
@@ -495,8 +428,7 @@ export async function GET(req: NextRequest) {
       })),
       timeSeries,
     });
-
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Admin Stats API error:', error);
     return NextResponse.json({ error: 'Internal server error occurred.' }, { status: 500 });
   }

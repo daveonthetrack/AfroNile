@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/lib/site';
 import React from 'react';
 import { redirect } from 'next/navigation';
 import { CheckoutClient } from './checkout-client';
@@ -33,6 +34,16 @@ export default async function CheckoutPage({ searchParams }: CheckoutPageProps) 
     },
     select: {
       stripePaymentIntentId: true,
+      totalAmountCents: true,
+      taxCents: true,
+      shippingCents: true,
+      orderItems: {
+        select: {
+          quantity: true,
+          unitPriceCents: true,
+          product: { select: { title: true, type: true } },
+        },
+      },
     },
   });
 
@@ -58,12 +69,28 @@ export default async function CheckoutPage({ searchParams }: CheckoutPageProps) 
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-      <CheckoutClient 
+      <CheckoutClient
         clientSecret={paymentIntent.client_secret}
-        publishableKey={publishableKey} 
+        publishableKey={publishableKey}
         orderId={orderId}
         paymentIntentId={paymentIntent.id}
+        summary={{
+          totalCents: order.totalAmountCents,
+          taxCents: order.taxCents,
+          shippingCents: order.shippingCents,
+          items: order.orderItems.map((item) => ({
+            title: item.product.title,
+            quantity: item.quantity,
+            unitPriceCents: item.unitPriceCents,
+          })),
+          needsShipping: order.orderItems.some((item) => item.product.type === 'MERCHANDISE'),
+        }}
       />
     </div>
   );
 }
+
+export const metadata = {
+  ...pageMetadata('Checkout', 'Secure checkout for your AfroNile order.', '/checkout'),
+  robots: { index: false, follow: false },
+};

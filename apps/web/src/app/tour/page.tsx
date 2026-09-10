@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/lib/site';
 import React from 'react';
 import { prisma } from '@repo/database';
 import { TourClient } from './tour-client';
@@ -7,6 +8,7 @@ export const revalidate = 0;
 export default async function TourPage() {
   // 1. Fetch events
   const events = await prisma.event.findMany({
+    where: { eventDate: { gte: new Date() } },
     orderBy: { eventDate: 'asc' },
   });
 
@@ -33,3 +35,9 @@ export default async function TourPage() {
     />
   );
 }
+
+export const metadata = pageMetadata(
+  'Live Shows',
+  'Upcoming AfroNile performances, venues and ticket availability.',
+  '/tour',
+);

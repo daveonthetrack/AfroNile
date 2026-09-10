@@ -6,9 +6,11 @@ import { getTokenFromRequest, requireSessionUser } from '@/lib/auth';
 import { CheckoutCartSchema } from '@/lib/validation';
 import { AuditService } from '@/lib/services/audit.service';
 import { randomUUID } from 'crypto';
+import { checkoutOrderId } from '@/lib/checkout-id';
 
 export async function POST(req: NextRequest) {
-  const clientIp = req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for') || '127.0.0.1';
+  const clientIp =
+    req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for') || '127.0.0.1';
   let userId = '';
   let reservedOrderId: string | null = null;
 
@@ -20,20 +22,20 @@ export async function POST(req: NextRequest) {
       });
 
       if (!order || order.status !== 'PENDING') return;
+      const claimed = await tx.order.updateMany({
+        where: { id: order.id, status: 'PENDING' },
+        data: { status: 'FAILED', fulfillmentStatus: 'FAILED' },
+      });
+      if (claimed.count === 0) return;
 
       await Promise.all(
         order.orderItems.map((item) =>
           tx.product.update({
             where: { id: item.productId },
             data: { stockQuantity: { increment: item.quantity } },
-          })
-        )
+          }),
+        ),
       );
-
-      await tx.order.update({
-        where: { id: order.id },
-        data: { status: 'FAILED', fulfillmentStatus: 'FAILED' },
-      });
     });
   };
 
@@ -49,16 +51,26 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const parseResult = CheckoutCartSchema.safeParse(body);
     if (!parseResult.success) {
-      return NextResponse.json({
-        error: 'INVALID_CART_PAYLOAD',
-        message: parseResult.error.issues[0]?.message || 'Invalid cart specification.'
-      }, { status: 400 });
+      return NextResponse.json(
+        {
+          error: 'INVALID_CART_PAYLOAD',
+          message: parseResult.error.issues[0]?.message || 'Invalid cart specification.',
+        },
+        { status: 400 },
+      );
     }
 
     const { items } = parseResult.data;
+    const requestKey = req.headers.get('idempotency-key') || randomUUID();
+    if (!/^[a-zA-Z0-9_-]{8,128}$/.test(requestKey)) {
+      return NextResponse.json({ error: 'INVALID_IDEMPOTENCY_KEY' }, { status: 400 });
+    }
+    const logicalOrderId = checkoutOrderId(userId, requestKey);
 
     // Execute atomic transaction for validation and order creation
     const transactionResult = await prisma.$transaction(async (tx) => {
+      // Serialize retries of this logical checkout before reserving stock.
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${logicalOrderId}, 0))::text`;
       // 1. Verify user exists in the database to prevent foreign key errors
       const dbUser = await tx.user.findUnique({
         where: { id: userId },
@@ -69,6 +81,48 @@ export async function POST(req: NextRequest) {
         throw new Error('USER_NOT_FOUND');
       }
 
+      const existing = await tx.order.findUnique({
+        where: { id: logicalOrderId },
+        include: { orderItems: { include: { product: true } } },
+      });
+      if (existing) {
+        const matches =
+          items.length === existing.orderItems.length &&
+          items.every((item) =>
+            existing.orderItems.some(
+              (saved) =>
+                (saved.productId === item.id || saved.product.sku === item.id) &&
+                saved.quantity === item.quantity,
+            ),
+          );
+        if (!matches) throw new Error('IDEMPOTENCY_CONFLICT');
+        if (existing.status === 'FAILED' || existing.status === 'REFUNDED')
+          throw new Error('CHECKOUT_EXPIRED');
+        if (!existing.stripePaymentIntentId && Date.now() - existing.updatedAt.getTime() >= 30000) {
+          if (Date.now() - existing.createdAt.getTime() > 23 * 3600 * 1000)
+            throw new Error('CHECKOUT_EXPIRED');
+          await tx.order.update({ where: { id: existing.id }, data: { updatedAt: new Date() } });
+        }
+        return {
+          orderId: existing.id,
+          orderNumber: existing.orderNumber,
+          totalAmountCents: existing.totalAmountCents,
+          shippingCents: existing.shippingCents,
+          taxCents: existing.taxCents,
+          dbUser,
+          resumed:
+            existing.stripePaymentIntentId !== null ||
+            Date.now() - existing.updatedAt.getTime() < 30000,
+          lineItems: existing.orderItems.map((item) => ({
+            name: item.product.title,
+            unitPriceCents: item.unitPriceCents,
+            quantity: item.quantity,
+            sku: item.product.sku,
+            orderItemId: item.id,
+            productId: item.productId,
+          })),
+        };
+      }
       let calculatedTotalCents = 0;
       let merchandiseSubtotal = 0;
       let hasPhysicalMerch = false;
@@ -76,15 +130,13 @@ export async function POST(req: NextRequest) {
 
       for (const item of items) {
         // Validate UUID structure
-        const uuidRegex = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+        const uuidRegex =
+          /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
         const isUuid = uuidRegex.test(item.id);
 
         const product = await tx.product.findFirst({
           where: {
-            OR: [
-              ...(isUuid ? [{ id: item.id }] : []),
-              { sku: item.id },
-            ],
+            OR: [...(isUuid ? [{ id: item.id }] : []), { sku: item.id }],
           },
         });
 
@@ -129,6 +181,7 @@ export async function POST(req: NextRequest) {
       // Create order row in PENDING state
       const order = await tx.order.create({
         data: {
+          id: logicalOrderId,
           userId,
           orderNumber,
           status: 'PENDING',
@@ -168,8 +221,30 @@ export async function POST(req: NextRequest) {
         taxCents,
         lineItems,
         dbUser,
+        resumed: false,
       };
     });
+    if (transactionResult.resumed) {
+      const existing = await prisma.order.findUnique({ where: { id: transactionResult.orderId } });
+      if (existing?.stripePaymentIntentId) {
+        return NextResponse.json({
+          success: true,
+          orderId: existing.id,
+          orderNumber: existing.orderNumber,
+          totalAmountCents: existing.totalAmountCents,
+          stripePaymentIntentId: existing.stripePaymentIntentId,
+        });
+      }
+      // Another request is still initializing Stripe, or was interrupted before saving it.
+      // Return a retryable response rather than reserving another order.
+      return NextResponse.json(
+        {
+          error: 'CHECKOUT_INITIALIZING',
+          message: 'Your checkout is being prepared. Please retry shortly.',
+        },
+        { status: 409, headers: { 'Retry-After': '3' } },
+      );
+    }
     reservedOrderId = transactionResult.orderId;
 
     // Create a PaymentIntent for the custom Elements checkout. The client renders
@@ -202,8 +277,8 @@ export async function POST(req: NextRequest) {
           },
         },
         {
-          idempotencyKey: req.headers.get('idempotency-key') || `payment-intent:${transactionResult.orderId}`,
-        }
+          idempotencyKey: `payment-intent:${transactionResult.orderId}`,
+        },
       );
     } catch (error) {
       await releaseReservation(transactionResult.orderId);
@@ -215,8 +290,11 @@ export async function POST(req: NextRequest) {
       await releaseReservation(transactionResult.orderId);
       reservedOrderId = null;
       return NextResponse.json(
-        { error: 'PAYMENT_PORTAL_UNAVAILABLE', message: 'Unable to initialize Stripe payment session.' },
-        { status: 500 }
+        {
+          error: 'PAYMENT_PORTAL_UNAVAILABLE',
+          message: 'Unable to initialize Stripe payment session.',
+        },
+        { status: 500 },
       );
     }
 
@@ -257,9 +335,8 @@ export async function POST(req: NextRequest) {
         totalAmountCents: transactionResult.totalAmountCents,
         stripePaymentIntentId: paymentIntent.id,
       },
-      { status: 201 }
+      { status: 201 },
     );
-
   } catch (error: unknown) {
     if (reservedOrderId) {
       try {
@@ -270,20 +347,36 @@ export async function POST(req: NextRequest) {
     }
     const errorMessage = error instanceof Error ? error.message : '';
 
+    if (errorMessage === 'IDEMPOTENCY_CONFLICT' || errorMessage === 'CHECKOUT_EXPIRED') {
+      return NextResponse.json(
+        {
+          error: errorMessage,
+          message:
+            'This checkout attempt has expired or changed. Update your cart to start a new checkout.',
+        },
+        { status: 409 },
+      );
+    }
     if (errorMessage === 'USER_NOT_FOUND') {
       const response = NextResponse.json(
         { error: 'UNAUTHORIZED', message: 'User session is invalid. Please log in again.' },
-        { status: 401 }
+        { status: 401 },
       );
       response.cookies.delete('token');
       return response;
     }
 
     if (errorMessage.startsWith('PRODUCT_NOT_FOUND:')) {
-      return NextResponse.json({ error: 'PRODUCT_NOT_FOUND', details: errorMessage.split(':')[1] }, { status: 404 });
+      return NextResponse.json(
+        { error: 'PRODUCT_NOT_FOUND', details: errorMessage.split(':')[1] },
+        { status: 404 },
+      );
     }
     if (errorMessage.startsWith('OUT_OF_STOCK:')) {
-      return NextResponse.json({ error: 'OUT_OF_STOCK', details: errorMessage.split(':')[1] }, { status: 409 });
+      return NextResponse.json(
+        { error: 'OUT_OF_STOCK', details: errorMessage.split(':')[1] },
+        { status: 409 },
+      );
     }
 
     await AuditService.record({

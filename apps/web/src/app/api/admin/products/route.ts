@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { AdminProductSchema } from '@/lib/validation';
+import { z } from 'zod';
 import { prisma } from '@repo/database';
 import { verifyAdminFromCookies } from '@/lib/auth';
 
@@ -8,11 +10,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
     }
 
-    const { type, title, priceCents, sku, stockQuantity, imageUrl } = await req.json();
-
-    if (!type || !title?.trim() || typeof priceCents !== 'number' || !sku?.trim() || typeof stockQuantity !== 'number') {
+    const parsed = AdminProductSchema.safeParse(await req.json());
+    if (!parsed.success)
       return NextResponse.json({ error: 'MISSING_OR_INVALID_FIELDS' }, { status: 400 });
-    }
+    const { type, title, priceCents, sku, stockQuantity, imageUrl } = parsed.data;
 
     // Check unique SKU
     const existing = await prisma.product.findUnique({ where: { sku: sku.trim() } });
@@ -32,7 +33,7 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({ success: true, product }, { status: 201 });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Failed to create product:', error);
     return NextResponse.json({ error: 'INTERNAL_SERVER_ERROR' }, { status: 500 });
   }
@@ -44,11 +45,10 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
     }
 
-    const { id, type, title, priceCents, sku, stockQuantity, imageUrl } = await req.json();
-
-    if (!id || !type || !title?.trim() || typeof priceCents !== 'number' || !sku?.trim() || typeof stockQuantity !== 'number') {
+    const parsed = AdminProductSchema.extend({ id: z.string().uuid() }).safeParse(await req.json());
+    if (!parsed.success)
       return NextResponse.json({ error: 'MISSING_OR_INVALID_FIELDS' }, { status: 400 });
-    }
+    const { id, type, title, priceCents, sku, stockQuantity, imageUrl } = parsed.data;
 
     // Check unique SKU (ignoring this product)
     const existing = await prisma.product.findFirst({
@@ -74,7 +74,7 @@ export async function PUT(req: NextRequest) {
     });
 
     return NextResponse.json({ success: true, product });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Failed to update product:', error);
     return NextResponse.json({ error: 'INTERNAL_SERVER_ERROR' }, { status: 500 });
   }
@@ -96,10 +96,14 @@ export async function DELETE(req: NextRequest) {
     // Check if orders exist for this product to prevent foreign key errors
     const orderItemCount = await prisma.orderItem.count({ where: { productId: id } });
     if (orderItemCount > 0) {
-      return NextResponse.json({
-        error: 'PRODUCT_HAS_ORDERS',
-        message: 'Cannot delete product because customer orders exist for it. You can set its stock to 0 instead to deactivate sales.'
-      }, { status: 400 });
+      return NextResponse.json(
+        {
+          error: 'PRODUCT_HAS_ORDERS',
+          message:
+            'Cannot delete product because customer orders exist for it. You can set its stock to 0 instead to deactivate sales.',
+        },
+        { status: 400 },
+      );
     }
 
     await prisma.product.delete({
@@ -107,7 +111,7 @@ export async function DELETE(req: NextRequest) {
     });
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Failed to delete product:', error);
     return NextResponse.json({ error: 'INTERNAL_SERVER_ERROR' }, { status: 500 });
   }

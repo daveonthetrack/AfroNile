@@ -42,3 +42,6 @@ pnpm-debug.log*
 # Admin-uploaded assets (generated at runtime)
 apps/web/public/uploads/*
 !apps/web/public/uploads/.gitkeep
+
+# Local package cache
+.pnpm-store/

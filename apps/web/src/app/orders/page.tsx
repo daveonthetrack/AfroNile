@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/lib/site';
 import React from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -5,14 +6,8 @@ import { prisma } from '@repo/database';
 import { verifyToken } from '@repo/auth';
 import { getJwtSecret } from '@/lib/env';
 import { OrdersClient } from './orders-client';
-import type { Metadata } from 'next';
 
 export const revalidate = 0;
-
-export const metadata: Metadata = {
-  title: 'My Orders | AfroNile',
-  description: 'View your purchase history, order status, and receipts.',
-};
 
 export default async function MyOrdersPage() {
   const token = cookies().get('token')?.value;
@@ -64,3 +59,8 @@ export default async function MyOrdersPage() {
     </div>
   );
 }
+
+export const metadata = {
+  ...pageMetadata('My Orders', 'View your AfroNile orders and payment status.', '/orders'),
+  robots: { index: false, follow: false },
+};

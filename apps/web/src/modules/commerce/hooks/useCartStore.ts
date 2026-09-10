@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 
 export interface CartItem {
   id: string; // product id or SKU
@@ -21,58 +22,59 @@ interface CartState {
   getItemCount: () => number;
 }
 
-export const useCartStore = create<CartState>((set, get) => ({
-  items: [],
-  isOpen: false,
-  setIsOpen: (isOpen) => set({ isOpen }),
+export const useCartStore = create<CartState>()(
+  persist(
+    (set, get) => ({
+      items: [],
+      isOpen: false,
+      setIsOpen: (isOpen) => set({ isOpen }),
 
-  addItem: (newItem) => {
-    set((state) => {
-      const existingItem = state.items.find((item) => item.id === newItem.id);
-      
-      if (existingItem) {
-        return {
-          items: state.items.map((item) =>
-            item.id === newItem.id
-              ? { ...item, quantity: item.quantity + 1 }
-              : item
-          ),
-          isOpen: true, // Auto-open cart drawer when item is added
-        };
-      }
+      addItem: (newItem) => {
+        set((state) => {
+          const existingItem = state.items.find((item) => item.id === newItem.id);
 
-      return {
-        items: [...state.items, { ...newItem, quantity: 1 }],
-        isOpen: true,
-      };
-    });
-  },
+          if (existingItem) {
+            return {
+              items: state.items.map((item) =>
+                item.id === newItem.id ? { ...item, quantity: item.quantity + 1 } : item,
+              ),
+              isOpen: true, // Auto-open cart drawer when item is added
+            };
+          }
 
-  removeItem: (id) => {
-    set((state) => ({
-      items: state.items.filter((item) => item.id !== id),
-    }));
-  },
+          return {
+            items: [...state.items, { ...newItem, quantity: 1 }],
+            isOpen: true,
+          };
+        });
+      },
 
-  updateQuantity: (id, quantity) => {
-    if (quantity <= 0) {
-      get().removeItem(id);
-      return;
-    }
-    set((state) => ({
-      items: state.items.map((item) =>
-        item.id === id ? { ...item, quantity } : item
-      ),
-    }));
-  },
+      removeItem: (id) => {
+        set((state) => ({
+          items: state.items.filter((item) => item.id !== id),
+        }));
+      },
 
-  clearCart: () => set({ items: [] }),
+      updateQuantity: (id, quantity) => {
+        if (quantity <= 0) {
+          get().removeItem(id);
+          return;
+        }
+        set((state) => ({
+          items: state.items.map((item) => (item.id === id ? { ...item, quantity } : item)),
+        }));
+      },
 
-  getCartTotal: () => {
-    return get().items.reduce((total, item) => total + item.priceCents * item.quantity, 0);
-  },
+      clearCart: () => set({ items: [] }),
 
-  getItemCount: () => {
-    return get().items.reduce((count, item) => count + item.quantity, 0);
-  },
-}));
+      getCartTotal: () => {
+        return get().items.reduce((total, item) => total + item.priceCents * item.quantity, 0);
+      },
+
+      getItemCount: () => {
+        return get().items.reduce((count, item) => count + item.quantity, 0);
+      },
+    }),
+    { name: 'afronile-cart', partialize: (state) => ({ items: state.items }), skipHydration: true },
+  ),
+);

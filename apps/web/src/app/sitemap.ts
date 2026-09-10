@@ -1,7 +1,7 @@
 import { MetadataRoute } from 'next';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = 'https://afronile.com';
+  const baseUrl = 'https://afronile.live';
 
   const routes = [
     '',
@@ -9,12 +9,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/music',
     '/tour',
     '/shop',
-    '/news'
+    '/news',
+    '/live',
+    '/contact',
+    '/privacy',
+    '/terms',
+    '/shipping-returns',
   ];
 
   return routes.map((route) => ({
     url: `${baseUrl}${route}`,
-    lastModified: new Date(),
     changeFrequency: route === '/news' || route === '/tour' ? 'daily' : 'weekly',
     priority: route === '' ? 1.0 : route === '/tour' || route === '/shop' ? 0.9 : 0.8,
   }));

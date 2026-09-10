@@ -36,21 +36,14 @@ export async function POST(req: NextRequest) {
         },
       });
 
-      await tx.product.create({
-        data: {
-          type: 'TICKET_DIGITAL',
-          title: `General Admission - ${title.trim()}`,
-          priceCents: 4500,
-          sku: `TICKET_${created.id}`,
-          stockQuantity: 500,
-        },
-      });
+      // Ticket pricing and capacity must be configured explicitly in Products.
+      // Link the ticket product with SKU TICKET_<event id>.
 
       return created;
     });
 
     return NextResponse.json({ success: true, event }, { status: 201 });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Failed to create event:', error);
     return NextResponse.json({ error: 'INTERNAL_SERVER_ERROR' }, { status: 500 });
   }
@@ -79,7 +72,7 @@ export async function PUT(req: NextRequest) {
     });
 
     return NextResponse.json({ success: true, event });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Failed to update event:', error);
     return NextResponse.json({ error: 'INTERNAL_SERVER_ERROR' }, { status: 500 });
   }
@@ -101,10 +94,14 @@ export async function DELETE(req: NextRequest) {
     // Check if tickets are sold for this event to avoid throwing strict DB foreign key errors
     const ticketCount = await prisma.ticket.count({ where: { eventId: id } });
     if (ticketCount > 0) {
-      return NextResponse.json({ 
-        error: 'EVENT_HAS_SOLD_TICKETS',
-        message: 'Cannot delete event because tickets have already been sold. Please cancel the associated orders first.'
-      }, { status: 400 });
+      return NextResponse.json(
+        {
+          error: 'EVENT_HAS_SOLD_TICKETS',
+          message:
+            'Cannot delete event because tickets have already been sold. Please cancel the associated orders first.',
+        },
+        { status: 400 },
+      );
     }
 
     await prisma.event.delete({
@@ -112,7 +109,7 @@ export async function DELETE(req: NextRequest) {
     });
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Failed to delete event:', error);
     return NextResponse.json({ error: 'INTERNAL_SERVER_ERROR' }, { status: 500 });
   }

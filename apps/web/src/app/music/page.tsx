@@ -1,14 +1,9 @@
+import { pageMetadata } from '@/lib/site';
 import React from 'react';
 import { prisma } from '@repo/database';
 import { MusicClient } from './music-client';
-import type { Metadata } from 'next';
 
 export const revalidate = 300;
-
-export const metadata: Metadata = {
-  title: 'Discography & Audio Player | AfroNile',
-  description: 'Explore and stream the complete THE NEW WAVE discography. High-fidelity streams direct from the artist.',
-};
 
 export default async function MusicPage() {
   // 1. Fetch artist details
@@ -19,7 +14,7 @@ export default async function MusicPage() {
   if (!artist) {
     return (
       <div className="text-center py-12 text-zinc-500">
-        Artist profile data not found. Please run seed script.
+        The music catalog is being prepared. Please check back soon.
       </div>
     );
   }
@@ -53,3 +48,9 @@ export default async function MusicPage() {
     />
   );
 }
+
+export const metadata = pageMetadata(
+  'Music',
+  'Listen to AfroNile\u2019s albums and discover Ethiopian roots, Afrobeat, funk, soul and jazz.',
+  '/music',
+);

@@ -30,11 +30,17 @@ export async function GET(req: NextRequest) {
       where: { id: orderId },
     });
 
-    if (!order || order.userId !== sessionUser.userId || order.stripePaymentIntentId !== paymentIntentId) {
-      return NextResponse.redirect(new URL(`/shop?error=order_not_found&order_id=${orderId}`, req.url));
+    if (
+      !order ||
+      order.userId !== sessionUser.userId ||
+      order.stripePaymentIntentId !== paymentIntentId
+    ) {
+      return NextResponse.redirect(
+        new URL(`/shop?error=order_not_found&order_id=${orderId}`, req.url),
+      );
     }
 
-    if (order.status === 'PAID') {
+    if (order.status === 'PAID' || order.status === 'SHIPPED') {
       return NextResponse.redirect(new URL(`/orders?success=true&order_id=${orderId}`, req.url));
     }
 
@@ -45,10 +51,16 @@ export async function GET(req: NextRequest) {
     const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
 
     if (paymentIntent.status !== 'succeeded') {
-      return NextResponse.redirect(new URL(`/shop?error=payment_failed&order_id=${orderId}`, req.url));
+      return NextResponse.redirect(
+        new URL(`/shop?error=payment_failed&order_id=${orderId}`, req.url),
+      );
     }
 
-    if (paymentIntent.metadata.orderId !== orderId) {
+    if (
+      paymentIntent.metadata.orderId !== orderId ||
+      paymentIntent.currency !== 'usd' ||
+      paymentIntent.amount_received !== order.totalAmountCents
+    ) {
       return NextResponse.redirect(new URL('/shop?error=payment_intent_mismatch', req.url));
     }
 
@@ -69,10 +81,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.redirect(new URL(`/orders?processing=true&order_id=${orderId}`, req.url));
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Unknown error';
     console.error('Checkout success verification error:', error);
-    return NextResponse.redirect(
-      new URL(`/shop?error=verification_failed&message=${encodeURIComponent(message)}`, req.url)
-    );
+    return NextResponse.redirect(new URL('/shop?error=verification_failed', req.url));
   }
 }

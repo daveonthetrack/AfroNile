@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/lib/site';
 import React from 'react';
 import { prisma } from '@repo/database';
 import { ShopClient } from './shop-client';
@@ -24,3 +25,9 @@ export default async function ShopPage() {
     />
   );
 }
+
+export const metadata = pageMetadata(
+  'Official Shop',
+  'Explore the official AfroNile merchandise collection.',
+  '/shop',
+);

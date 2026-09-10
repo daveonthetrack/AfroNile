@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createReadStream, existsSync, statSync } from 'fs';
-import { join } from 'path';
+import { join, sep } from 'path';
 import { Readable } from 'stream';
 import { prisma } from '@repo/database';
 import { verifyAudioStreamToken } from '@/lib/audio-signing';
@@ -15,17 +15,14 @@ function resolveAudioFilePath(audioUrl: string): string | null {
   const relativePath = audioUrl.replace(/^\//, '');
   const absolutePath = join(process.cwd(), 'public', relativePath);
 
-  if (!absolutePath.startsWith(join(process.cwd(), 'public', 'audio'))) {
+  if (!absolutePath.startsWith(join(process.cwd(), 'public', 'audio') + sep)) {
     return null;
   }
 
   return existsSync(absolutePath) ? absolutePath : null;
 }
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: { songId: string } }
-) {
+export async function GET(req: NextRequest, { params }: { params: { songId: string } }) {
   try {
     const { songId } = params;
     const token = req.nextUrl.searchParams.get('token');
@@ -60,7 +57,7 @@ export async function GET(
     const range = req.headers.get('range');
 
     if (range) {
-      const match = range.match(/bytes=(\d+)-(\d*)/);
+      const match = range.match(/^bytes=(\d+)-(\d*)$/);
       if (!match) {
         return new NextResponse('Invalid Range', { status: 416 });
       }
@@ -68,7 +65,13 @@ export async function GET(
       const start = parseInt(match[1], 10);
       const end = match[2] ? parseInt(match[2], 10) : fileSize - 1;
 
-      if (start >= fileSize || end >= fileSize) {
+      if (
+        !Number.isSafeInteger(start) ||
+        !Number.isSafeInteger(end) ||
+        start > end ||
+        start >= fileSize ||
+        end >= fileSize
+      ) {
         return new NextResponse('Range Not Satisfiable', {
           status: 416,
           headers: { 'Content-Range': `bytes */${fileSize}` },

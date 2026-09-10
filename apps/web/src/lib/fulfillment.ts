@@ -38,24 +38,16 @@ export async function fulfillOrder(
   order: OrderWithItems,
   stripeSessionId: string,
   stripePaymentIntentId?: string,
-  receiptUrl?: string
+  receiptUrl?: string,
 ): Promise<FulfillmentResult | null> {
   const createdTickets: CreatedTicket[] = [];
   const downloadTokens: string[] = [];
 
   const fulfilled = await prisma.$transaction(async (tx) => {
-    // Check if order is still pending to ensure idempotency and prevent duplicate updates
-    const currentOrder = await tx.order.findUnique({
-      where: { id: order.id },
-      select: { status: true },
-    });
-
-    if (!currentOrder || currentOrder.status !== 'PENDING') {
-      return false;
-    }
-
-    await tx.order.update({
-      where: { id: order.id },
+    // A conditional write takes the row lock before any fulfillment side effects.
+    // Competing webhook deliveries wait and then observe count === 0.
+    const claimed = await tx.order.updateMany({
+      where: { id: order.id, status: 'PENDING' },
       data: {
         status: 'PAID',
         stripeSessionId,
@@ -64,6 +56,8 @@ export async function fulfillOrder(
         fulfillmentStatus: 'PAID',
       },
     });
+
+    if (claimed.count === 0) return false;
 
     // Create Payment record
     await tx.payment.create({
@@ -152,33 +146,24 @@ export async function fulfillOrder(
     const today = new Date();
     today.setUTCHours(0, 0, 0, 0);
 
-    const report = await tx.revenueReport.findUnique({
+    await tx.revenueReport.upsert({
       where: { date: today },
+      update: {
+        grossRevenueCents: { increment: order.totalAmountCents },
+        netRevenueCents: { increment: order.totalAmountCents },
+        salesCents: { increment: order.totalAmountCents },
+        orderCount: { increment: 1 },
+      },
+      create: {
+        date: today,
+        grossRevenueCents: order.totalAmountCents,
+        netRevenueCents: order.totalAmountCents,
+        salesCents: order.totalAmountCents,
+        donationsCents: 0,
+        refundsCents: 0,
+        orderCount: 1,
+      },
     });
-
-    if (report) {
-      await tx.revenueReport.update({
-        where: { date: today },
-        data: {
-          grossRevenueCents: { increment: order.totalAmountCents },
-          netRevenueCents: { increment: order.totalAmountCents },
-          salesCents: { increment: order.totalAmountCents },
-          orderCount: { increment: 1 },
-        },
-      });
-    } else {
-      await tx.revenueReport.create({
-        data: {
-          date: today,
-          grossRevenueCents: order.totalAmountCents,
-          netRevenueCents: order.totalAmountCents,
-          salesCents: order.totalAmountCents,
-          donationsCents: 0,
-          refundsCents: 0,
-          orderCount: 1,
-        },
-      });
-    }
 
     return true;
   });

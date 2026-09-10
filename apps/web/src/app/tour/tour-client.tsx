@@ -1,4 +1,6 @@
 'use client';
+import { EditorialHeader } from '@/components/shared/editorial-header';
+import Link from 'next/link';
 
 import React from 'react';
 import { Calendar } from 'lucide-react';
@@ -24,7 +26,10 @@ export interface TourClientProps {
 export function TourClient({ events, ticketProducts }: TourClientProps) {
   const { addItem } = useCartStore();
 
-  const handleAddTicketToCart = (event: typeof events[number], product: typeof ticketProducts[number]) => {
+  const handleAddTicketToCart = (
+    event: (typeof events)[number],
+    product: (typeof ticketProducts)[number],
+  ) => {
     addItem({
       id: product.id,
       title: `${event.title} (Digital Ticket)`,
@@ -35,17 +40,17 @@ export function TourClient({ events, ticketProducts }: TourClientProps) {
   };
 
   return (
-    <div className="space-y-16 pt-16 select-none text-left">
-      
+    <div className="tour-page space-y-16 text-left">
       {/* Banner */}
-      <div className="border-b border-white/5 pb-6">
-        <h1 className="text-4xl font-serif font-black text-white tracking-wide flex items-center gap-3">
-          <Calendar className="h-7 w-7 text-primary" />
-          <span>LIVE EVENTS</span>
-        </h1>
-        <p className="text-xs text-zinc-400 mt-2 font-mono uppercase tracking-widest">
-          Nile Waves Experience • Peer-to-Peer Gate verification
-        </p>
+      <EditorialHeader
+        eyebrow="AfroNile / Live dates"
+        title="Made for"
+        accent="the moment."
+        description="The room. The rhythm. All of us together. Find your next AfroNile show."
+      />
+      <div className="tour-invitation">
+        <span>Bring AfroNile to your city.</span>
+        <Link href="/contact">Booking inquiries ↗</Link>
       </div>
 
       {/* Shows List */}
@@ -53,17 +58,20 @@ export function TourClient({ events, ticketProducts }: TourClientProps) {
         {events.length === 0 ? (
           <div className="text-center py-20 border border-dashed border-white/5 rounded-[2.5rem] bg-zinc-950/40">
             <Calendar className="h-8 w-8 text-zinc-700 mx-auto mb-2 animate-pulse" />
-            <p className="text-xs text-zinc-550 font-mono uppercase tracking-wider">No upcoming events scheduled</p>
+            <p className="text-xs text-zinc-550 font-mono uppercase tracking-wider">
+              No upcoming events scheduled
+            </p>
           </div>
         ) : (
           events.map((event) => {
             const ticketProd = ticketProducts.find((p) => p.sku === `TICKET_${event.id}`);
-            const status: TicketStatus = 
-              !ticketProd || ticketProd.stockQuantity === 0 
-                ? 'SOLD_OUT' 
-                : ticketProd.stockQuantity < 15 
-                ? 'LOW_STOCK' 
-                : 'AVAILABLE';
+            const status: TicketStatus = !ticketProd
+              ? 'NOT_ON_SALE'
+              : ticketProd.stockQuantity === 0
+                ? 'SOLD_OUT'
+                : ticketProd.stockQuantity < 15
+                  ? 'LOW_STOCK'
+                  : 'AVAILABLE';
 
             return (
               <EventRow
@@ -73,7 +81,7 @@ export function TourClient({ events, ticketProducts }: TourClientProps) {
                 venueName={event.venueName}
                 venueAddress={event.venueAddress}
                 eventDate={event.eventDate}
-                priceCents={ticketProd?.priceCents || 4500}
+                priceCents={ticketProd?.priceCents ?? null}
                 ticketStatus={status}
                 stockLeft={ticketProd?.stockQuantity ?? 0}
                 onBuyTickets={() => {

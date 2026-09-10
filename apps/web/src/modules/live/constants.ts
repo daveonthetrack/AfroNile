@@ -23,13 +23,4 @@ export const SOCIAL_LINKS = [
   },
 ];
 
-export const MOCK_FEED_EVENTS = [
-  'Someone just supported tonight’s performance.',
-  'A fan just purchased the Nile Waves vinyl.',
-  'Thank you for supporting AfroNile.',
-  'A fan checked in from Nairobi, Kenya.',
-  'Someone purchased the Nile Waves Tour Tee.',
-  'Direct support backing received. Shukran!',
-];
-
 export const SUPPORT_TIERS = [5, 10, 20, 50];

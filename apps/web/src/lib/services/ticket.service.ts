@@ -4,19 +4,30 @@ import { logger } from '../logger';
 
 export type TicketVerificationResult = {
   approved: boolean;
-  error?: 'INVALID_FORMAT' | 'TICKET_NOT_FOUND' | 'ALREADY_SCANNED' | 'CONCURRENT_SCAN_CONFLICT' | 'INTERNAL_SERVER_ERROR' | undefined;
+  error?:
+    | 'ORDER_NOT_PAID'
+    | 'INVALID_FORMAT'
+    | 'TICKET_NOT_FOUND'
+    | 'ALREADY_SCANNED'
+    | 'CONCURRENT_SCAN_CONFLICT'
+    | 'INTERNAL_SERVER_ERROR'
+    | undefined;
   message: string;
   ticketId?: string | undefined;
   scannedAt?: string | undefined;
-  event?: {
-    title: string;
-    venueName: string;
-    eventDate: string;
-    artistName: string;
-  } | undefined;
-  holder?: {
-    email: string;
-  } | undefined;
+  event?:
+    | {
+        title: string;
+        venueName: string;
+        eventDate: string;
+        artistName: string;
+      }
+    | undefined;
+  holder?:
+    | {
+        email: string;
+      }
+    | undefined;
   holderEmail?: string | undefined;
   eventTitle?: string | undefined;
 };
@@ -28,7 +39,7 @@ export class TicketService {
   static async verifyAndScan(
     qrCodeHash: string,
     scannerIp?: string,
-    scannerUserId?: string
+    scannerUserId?: string,
   ): Promise<TicketVerificationResult> {
     try {
       const result = await prisma.$transaction(async (tx) => {
@@ -61,6 +72,13 @@ export class TicketService {
           };
         }
 
+        if (!['PAID', 'SHIPPED'].includes(ticket.orderItem.order.status)) {
+          return {
+            approved: false,
+            error: 'ORDER_NOT_PAID' as const,
+            message: 'This ticket is not attached to a paid order.',
+          };
+        }
         if (ticket.isScanned) {
           return {
             approved: false,
@@ -73,19 +91,30 @@ export class TicketService {
         }
 
         // Perform the scan update
-        const updatedTicket = await tx.ticket.update({
-          where: { id: ticket.id },
+        const scannedAt = new Date();
+        const updatedTicket = await tx.ticket.updateMany({
+          where: {
+            id: ticket.id,
+            isScanned: false,
+            orderItem: { order: { status: { in: ['PAID', 'SHIPPED'] } } },
+          },
           data: {
             isScanned: true,
-            scannedAt: new Date(),
+            scannedAt,
           },
         });
 
+        if (updatedTicket.count === 0)
+          return {
+            approved: false,
+            error: 'CONCURRENT_SCAN_CONFLICT' as const,
+            message: 'This ticket was already used or is no longer valid.',
+          };
         return {
           approved: true,
           message: 'Access granted.',
           ticketId: ticket.id,
-          scannedAt: updatedTicket.scannedAt?.toISOString(),
+          scannedAt: scannedAt.toISOString(),
           event: {
             title: ticket.event.title,
             venueName: ticket.event.venueName,
@@ -117,7 +146,10 @@ export class TicketService {
 
       return result;
     } catch (err) {
-      logger.error('Ticket validation transaction error', { error: String(err), hash: qrCodeHash });
+      logger.error('Ticket validation transaction error', {
+        error: String(err),
+        hashPrefix: qrCodeHash.slice(0, 8),
+      });
       return {
         approved: false,
         error: 'INTERNAL_SERVER_ERROR',

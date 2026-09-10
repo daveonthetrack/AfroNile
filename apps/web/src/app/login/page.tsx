@@ -10,10 +10,13 @@ export default function LoginPage() {
   const searchParams = useSearchParams();
   const rawRedirect = searchParams.get('redirect');
   const redirect =
-    rawRedirect && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')
+    rawRedirect &&
+    rawRedirect.startsWith('/') &&
+    !rawRedirect.startsWith('//') &&
+    !/[\\\x00-\x20]/.test(rawRedirect)
       ? rawRedirect
       : '/';
-  
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -51,9 +54,8 @@ export default function LoginPage() {
         router.push(redirect);
       }
       router.refresh();
-
-    } catch (err: any) {
-      setError(err.message || 'An error occurred during authentication.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'An error occurred during authentication.');
     } finally {
       setLoading(false);
     }
@@ -62,19 +64,23 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-[70vh] flex-col items-center justify-center py-12">
       <div className="w-full max-w-md bg-zinc-900/30 border border-white/5 p-8 rounded-3xl backdrop-blur-md shadow-2xl space-y-6">
-        
         {/* Logo and Intro */}
         <div className="text-center space-y-2">
           <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary">
             <ShieldCheck className="h-6 w-6" />
           </div>
           <h1 className="text-2xl font-bold text-white tracking-tight">Welcome Back</h1>
-          <p className="text-xs text-zinc-500">Sign in to access your digital tickets and streaming catalog.</p>
+          <p className="text-xs text-zinc-500">
+            Sign in to access your digital tickets and streaming catalog.
+          </p>
         </div>
 
         {/* Errors Block */}
         {error && (
-          <div className="flex items-center gap-2 p-3.5 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-400">
+          <div
+            role="alert"
+            className="flex items-center gap-2 p-3.5 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-400"
+          >
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -83,8 +89,15 @@ export default function LoginPage() {
         {/* Login Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">Email Address</label>
+            <label
+              htmlFor="email"
+              className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block"
+            >
+              Email Address
+            </label>
             <input
+              id="email"
+              autoComplete="email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -97,9 +110,16 @@ export default function LoginPage() {
 
           <div className="space-y-1.5">
             <div className="flex justify-between items-center">
-              <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">Password</label>
+              <label
+                htmlFor="password"
+                className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block"
+              >
+                Password
+              </label>
             </div>
             <input
+              id="password"
+              autoComplete="current-password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -129,8 +149,8 @@ export default function LoginPage() {
         {/* Links */}
         <div className="border-t border-white/5 pt-4 text-center">
           <p className="text-xs text-zinc-500">
-            Don't have an account?{' '}
-            <Link 
+            Don’t have an account?{' '}
+            <Link
               href={`/signup?redirect=${encodeURIComponent(redirect)}`}
               className="text-white hover:text-primary font-semibold inline-flex items-center gap-0.5 group transition"
             >
@@ -139,7 +159,6 @@ export default function LoginPage() {
             </Link>
           </p>
         </div>
-
       </div>
     </div>
   );

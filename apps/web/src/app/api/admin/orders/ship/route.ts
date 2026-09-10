@@ -6,7 +6,8 @@ import { AuditService } from '@/lib/services/audit.service';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
-  const clientIp = req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for') || '127.0.0.1';
+  const clientIp =
+    req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for') || '127.0.0.1';
   let adminUserId = '';
 
   try {
@@ -42,17 +43,26 @@ export async function POST(req: NextRequest) {
     }
 
     if (order.status !== 'PAID') {
-      return NextResponse.json({ error: `Cannot mark order as shipped in status: ${order.status}` }, { status: 400 });
+      return NextResponse.json(
+        { error: `Cannot mark order as shipped in status: ${order.status}` },
+        { status: 400 },
+      );
     }
 
     // 4. Update order status and fulfillmentStatus
-    await prisma.order.update({
-      where: { id: orderId },
+    const shipped = await prisma.order.updateMany({
+      where: { id: orderId, status: 'PAID' },
       data: {
         status: 'SHIPPED',
         fulfillmentStatus: 'SHIPPED',
       },
     });
+
+    if (shipped.count === 0)
+      return NextResponse.json(
+        { error: 'Order status changed. Refresh and try again.' },
+        { status: 409 },
+      );
 
     // Log admin audit event
     await AuditService.record({
@@ -63,9 +73,11 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({ success: true, status: 'SHIPPED' });
-
   } catch (error: any) {
     console.error('Admin ship API error:', error);
-    return NextResponse.json({ error: 'Internal server error processing shipment.' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Internal server error processing shipment.' },
+      { status: 500 },
+    );
   }
 }

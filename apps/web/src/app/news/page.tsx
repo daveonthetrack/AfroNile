@@ -1,43 +1,41 @@
+import { pageMetadata } from '@/lib/site';
+import { EditorialHeader } from '@/components/shared/editorial-header';
 import React from 'react';
 import { Newspaper, Calendar, ArrowRight } from 'lucide-react';
 import { prisma } from '@repo/database';
 import Link from 'next/link';
-import type { Metadata } from 'next';
 import { sanitizeHtml } from '@/lib/sanitize';
 
 export const revalidate = 60; // Cache news pages for 60 seconds
 
-export const metadata: Metadata = {
-  title: 'News & Devlog | AfroNile',
-  description: 'Stay updated with the latest news, THE NEW WAVE tour announcements, and technical engineering logs from AfroNile.',
-};
-
 export default async function NewsPage() {
   // Query content posts from the database
   const posts = await prisma.contentPost.findMany({
+    where: { publishedAt: { lte: new Date() } },
     orderBy: { publishedAt: 'desc' },
   });
 
   if (posts.length === 0) {
     return (
-      <div className="space-y-8">
-        <div className="border-b border-white/5 pb-6">
-          <h1 className="text-3xl font-extrabold text-white tracking-tight flex items-center gap-2">
-            <Newspaper className="h-8 w-8 text-primary" />
-            <span>News & Devlog</span>
-          </h1>
-          <p className="text-sm text-zinc-400 mt-1">Official announcements, behind-the-scenes logs, and technical press releases.</p>
-        </div>
+      <div className="news-page space-y-8">
+        <EditorialHeader
+          eyebrow="The AfroNile journal"
+          title="Notes from"
+          accent="our world."
+          description="New releases, live moments and the stories in between."
+        />
         <div className="flex h-[40vh] flex-col items-center justify-center text-center space-y-4 rounded-3xl bg-zinc-900/10 border border-white/5 backdrop-blur-sm">
           <Newspaper className="h-10 w-10 text-zinc-600 animate-pulse" />
           <h2 className="text-lg font-bold text-white">No Articles Published</h2>
-          <p className="text-sm text-zinc-500 max-w-xs">Keep checking back for THE NEW WAVE tour announcements and technical updates.</p>
+          <p className="text-sm text-zinc-500 max-w-xs">
+            Keep checking back for THE NEW WAVE tour announcements and new releases.
+          </p>
         </div>
       </div>
     );
   }
 
-  const activePosts = posts.map(p => ({
+  const activePosts = posts.map((p) => ({
     id: p.id,
     title: p.title,
     type: p.type,
@@ -55,15 +53,14 @@ export default async function NewsPage() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="news-page space-y-8">
       {/* Banner */}
-      <div className="border-b border-white/5 pb-6">
-        <h1 className="text-3xl font-extrabold text-white tracking-tight flex items-center gap-2">
-          <Newspaper className="h-8 w-8 text-primary" />
-          <span>News & Devlog</span>
-        </h1>
-        <p className="text-sm text-zinc-400 mt-1">Official announcements, behind-the-scenes logs, and technical press releases.</p>
-      </div>
+      <EditorialHeader
+        eyebrow="The AfroNile journal"
+        title="Notes from"
+        accent="our world."
+        description="New releases, live moments and the stories in between."
+      />
 
       {/* Editorial Posts Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -86,9 +83,9 @@ export default async function NewsPage() {
                     {post.title}
                   </h2>
                 </Link>
-                
+
                 {/* Compiled HTML Body Output */}
-                <div 
+                <div
                   className="text-sm text-zinc-400 line-clamp-4 leading-relaxed"
                   dangerouslySetInnerHTML={{ __html: sanitizeHtml(post.bodyHtml) }}
                 />
@@ -96,7 +93,7 @@ export default async function NewsPage() {
             </div>
 
             <div className="mt-6 pt-4 border-t border-white/5 flex items-center">
-              <Link 
+              <Link
                 href={`/news/${post.slug}`}
                 className="text-xs font-bold text-white flex items-center gap-1 hover:text-primary transition group"
               >
@@ -111,3 +108,8 @@ export default async function NewsPage() {
   );
 }
 
+export const metadata = pageMetadata(
+  'News',
+  'The latest music, show announcements and stories from AfroNile.',
+  '/news',
+);

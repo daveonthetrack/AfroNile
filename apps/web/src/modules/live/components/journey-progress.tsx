@@ -1,23 +1,10 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Compass } from 'lucide-react';
 
-export function JourneyProgress() {
-  const [momentum, setMomentum] = useState(45);
-
-  useEffect(() => {
-    // Slowly simulate active concert energy spikes between 45% and 85%
-    const interval = setInterval(() => {
-      setMomentum((prev) => {
-        const delta = Math.random() > 0.5 ? 2.5 : -1.5;
-        const next = prev + delta;
-        return Math.min(Math.max(next, 40), 90);
-      });
-    }, 8000);
-
-    return () => clearInterval(interval);
-  }, []);
+export function JourneyProgress({ current = 0, total = 0 }: { current?: number; total?: number }) {
+  const momentum = total > 0 ? Math.min(100, Math.max(0, (current / total) * 100)) : 0;
 
   return (
     <div className="glass-card p-6 rounded-[2rem] space-y-6 shadow-xl select-none">
@@ -25,12 +12,14 @@ export function JourneyProgress() {
         <div className="space-y-1">
           <h3 className="text-sm font-bold text-white tracking-tight flex items-center gap-2">
             <Compass className="h-4.5 w-4.5 text-primary" />
-            <span>AfroNile Momentum</span>
+            <span>Setlist progress</span>
           </h3>
-          <p className="text-xs text-zinc-500 font-light">Collaborative tour energy and ongoing creative speed.</p>
+          <p className="text-xs text-zinc-500 font-light">
+            Progress follows the confirmed live setlist.
+          </p>
         </div>
         <span className="text-[10px] font-mono font-bold text-zinc-500 tracking-wider">
-          {momentum.toFixed(0)}% ACTIVE
+          {total > 0 ? `${current} / ${total}` : 'Awaiting setlist'}
         </span>
       </div>
 
@@ -48,11 +37,11 @@ export function JourneyProgress() {
               <stop offset="100%" stopColor="#6366f1" stopOpacity="0.3" />
             </linearGradient>
           </defs>
-          
+
           {/* Underlapping secondary out-of-phase wave (Nothing theme) */}
-          <path 
-            d="M 0,10 C 20,4 30,16 50,10 C 70,4 80,16 100,10" 
-            stroke="url(#purpleGrad)" 
+          <path
+            d="M 0,10 C 20,4 30,16 50,10 C 70,4 80,16 100,10"
+            stroke="url(#purpleGrad)"
             strokeLinecap="round"
             strokeDasharray="100"
             strokeDashoffset={100 - Math.min(momentum * 1.1, 100)}
@@ -60,29 +49,29 @@ export function JourneyProgress() {
           />
 
           {/* Base Unfilled Path */}
-          <path 
-            d="M 0,10 C 25,18 25,2 50,10 C 75,18 75,2 100,10" 
-            stroke="#27272a" 
+          <path
+            d="M 0,10 C 25,18 25,2 50,10 C 75,18 75,2 100,10"
+            stroke="#27272a"
             strokeLinecap="round"
             strokeDasharray="2 2"
           />
-          
+
           {/* Active Flow Path */}
-          <path 
-            d="M 0,10 C 25,18 25,2 50,10 C 75,18 75,2 100,10" 
-            stroke="url(#goldenGrad)" 
+          <path
+            d="M 0,10 C 25,18 25,2 50,10 C 75,18 75,2 100,10"
+            stroke="url(#goldenGrad)"
             strokeLinecap="round"
             strokeDasharray="100"
             strokeDashoffset={100 - momentum}
             className="transition-all duration-1000 ease-in-out"
           />
-          
+
           {/* Floating Glow Indicator Dot */}
-          <circle 
-            cx={momentum} 
-            cy={10 + 4 * Math.sin((momentum * Math.PI) / 25)} 
-            r="2" 
-            fill="#f59e0b" 
+          <circle
+            cx={momentum}
+            cy={10 + 4 * Math.sin((momentum * Math.PI) / 25)}
+            r="2"
+            fill="#f59e0b"
             className="transition-all duration-1000 ease-in-out shadow-lg animate-pulse"
             style={{ filter: 'drop-shadow(0 0 5px #f59e0b)' }}
           />

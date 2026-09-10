@@ -1,5 +1,7 @@
 'use client';
 
+import Image from 'next/image';
+
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAudioStore } from '../../modules/audio/hooks/useAudioStore';
 import { Play, Pause } from 'lucide-react';
@@ -93,14 +95,14 @@ export function SignatureVinyl() {
         'select-none pointer-events-auto',
         isMinimized
           ? 'fixed bottom-28 right-4 z-[55] h-16 w-16 animate-in fade-in slide-in-from-bottom-3 duration-500 md:bottom-32 md:right-6 md:h-20 md:w-20'
-          : 'relative z-40 mx-auto h-[280px] w-[280px] sm:h-[360px] sm:w-[360px] md:h-[450px] md:w-[450px]'
+          : 'relative z-40 mx-auto h-[280px] w-[280px] sm:h-[360px] sm:w-[360px] md:h-[450px] md:w-[450px]',
       )}
     >
       {/* Turntable deck — hero only */}
       <div
         className={cn(
           'absolute inset-0 flex items-center justify-center rounded-[2.5rem] border border-white/5 bg-gradient-to-br from-zinc-900 via-zinc-950 to-black shadow-2xl transition-all duration-700 ease-out',
-          isMinimized ? 'pointer-events-none scale-75 opacity-0' : 'scale-100 opacity-100'
+          isMinimized ? 'pointer-events-none scale-75 opacity-0' : 'scale-100 opacity-100',
         )}
       >
         <div className="absolute left-4 top-4 h-2 w-2 rounded-full border border-white/10 bg-zinc-800" />
@@ -141,7 +143,7 @@ export function SignatureVinyl() {
           !isPlaying && 'transition-transform duration-300 ease-out',
           isMinimized
             ? 'inset-0 border border-white/15 ring-2 ring-primary/25 shadow-[0_8px_32px_rgba(0,0,0,0.6)]'
-            : 'inset-8 border-4 border-zinc-900 sm:inset-10 md:inset-12'
+            : 'inset-8 border-4 border-zinc-900 sm:inset-10 md:inset-12',
         )}
       >
         <div className="absolute inset-0 rounded-full opacity-35 bg-[radial-gradient(circle_at_center,transparent_40%,#111_40%,#111_42%,transparent_42%,transparent_50%,#111_50%,#111_52%,transparent_52%,transparent_60%,#111_60%,#111_62%,transparent_62%,transparent_70%,#111_70%,#111_72%,transparent_72%,transparent_80%,#111_80%,#111_82%,transparent_82%,transparent_90%,#111_90%,#111_92%,transparent_92%)]" />
@@ -150,10 +152,17 @@ export function SignatureVinyl() {
         <div
           className={cn(
             'relative flex items-center justify-center overflow-hidden rounded-full border border-black bg-zinc-900 shadow-[inset_0_2px_8px_rgba(0,0,0,0.8)] transition-all duration-700',
-            isMinimized ? 'h-6 w-6' : 'h-24 w-24 sm:h-32 sm:w-32 md:h-36 md:w-36'
+            isMinimized ? 'h-6 w-6' : 'h-24 w-24 sm:h-32 sm:w-32 md:h-36 md:w-36',
           )}
         >
-          <img src={labelImage} alt="Vinyl label" className="h-full w-full object-cover opacity-80" />
+          <Image
+            width={640}
+            height={640}
+            unoptimized={!labelImage.startsWith('/')}
+            src={labelImage}
+            alt="Vinyl label"
+            className="h-full w-full object-cover opacity-80"
+          />
           <div className="absolute inset-0 bg-black/10" />
           <div className="absolute h-2 w-2 rounded-full border border-white/20 bg-zinc-950 shadow-inner" />
         </div>
@@ -174,7 +183,7 @@ export function SignatureVinyl() {
         className={cn(
           'absolute origin-top-right transition-all duration-700 ease-out',
           isMinimized ? 'pointer-events-none opacity-0' : 'opacity-100',
-          'right-8 top-8 h-48 w-24 sm:h-64 sm:w-32'
+          'right-8 top-8 h-48 w-24 sm:h-64 sm:w-32',
         )}
       >
         <svg

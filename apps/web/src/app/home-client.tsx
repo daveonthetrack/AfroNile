@@ -1,12 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Play, Pause, ShoppingCart, Plus, Disc, Music } from 'lucide-react';
+import { Play, Pause, Plus, Disc } from 'lucide-react';
 import { EventRow, TicketStatus } from '../modules/commerce/components/event-row';
 import { cn } from '../lib/utils';
 import { useAudioStore, Track } from '../modules/audio/hooks/useAudioStore';
 import { useCartStore } from '../modules/commerce/hooks/useCartStore';
-import { SignatureVinyl } from '../components/shared/signature-vinyl';
+import Image from 'next/image';
+import type { Prisma } from '@repo/database';
+import { site } from '@/lib/site';
 import Link from 'next/link';
 import { resolveProductImageUrl } from '../lib/product-image';
 import {
@@ -19,7 +21,7 @@ export interface HomeClientProps {
     id: string;
     stageName: string;
     bio: string | null;
-    socialLinks: any;
+    socialLinks: Prisma.JsonValue;
   };
   albums: {
     id: string;
@@ -59,8 +61,6 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
 
   const merchItems = products.filter((p) => p.type === 'MERCHANDISE');
   const ticketProducts = products.filter((p) => p.type === 'TICKET_DIGITAL');
-  const featuredAlbum = albums[0];
-  const featuredFirstSong = featuredAlbum?.songs[0];
 
   const toPlaylist = (album: (typeof albums)[number]): Track[] =>
     album.songs.map((song) => ({
@@ -93,7 +93,10 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
     playPlaylist(playlist, activeIndex >= 0 ? activeIndex : 0);
   };
 
-  const handleSongPlayToggle = (album: (typeof albums)[number], song: (typeof album.songs)[number]) => {
+  const handleSongPlayToggle = (
+    album: (typeof albums)[number],
+    song: (typeof album.songs)[number],
+  ) => {
     if (currentTrack?.id === song.id) {
       togglePlay();
       return;
@@ -108,7 +111,7 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
     });
   };
 
-  const handleAddMerchToCart = (item: typeof merchItems[number], event?: React.MouseEvent) => {
+  const handleAddMerchToCart = (item: (typeof merchItems)[number], event?: React.MouseEvent) => {
     event?.stopPropagation();
     addItem({
       id: item.id,
@@ -119,7 +122,10 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
     });
   };
 
-  const handleAddTicketToCart = (event: typeof events[number], product: typeof ticketProducts[number]) => {
+  const handleAddTicketToCart = (
+    event: (typeof events)[number],
+    product: (typeof ticketProducts)[number],
+  ) => {
     addItem({
       id: product.id,
       title: `${event.title} (Digital Ticket)`,
@@ -128,7 +134,6 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
       type: 'TICKET_DIGITAL',
     });
   };
-
 
   const formatPrice = (cents: number) => {
     return (cents / 100).toLocaleString('en-US', {
@@ -142,7 +147,10 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
 
     if (src) {
       return (
-        <img
+        <Image
+          width={640}
+          height={640}
+          unoptimized={!src.startsWith('/')}
           src={src}
           alt={title}
           className="h-full w-full object-contain p-4 transition-transform duration-700 group-hover:scale-105"
@@ -153,130 +161,78 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
     return (
       <div className="flex flex-col items-center justify-center gap-2 p-8 text-zinc-500">
         <Disc className="h-12 w-12 stroke-[1] text-zinc-400" />
-        <span className="font-mono text-[9px] tracking-widest text-zinc-500">AFRONILE EDITIONS</span>
+        <span className="font-mono text-[9px] tracking-widest text-zinc-500">
+          AFRONILE EDITIONS
+        </span>
       </div>
     );
   };
 
   return (
-    <div className="w-full bg-[#0f0a08] relative overflow-hidden">
-      
-      {/* Background warm canvas gradient mesh */}
-      <div className="absolute inset-0 pointer-events-none z-0">
-        <div className="absolute top-0 left-1/4 w-[600px] h-[600px] rounded-full bg-[#d95f30]/10 blur-[160px] opacity-60" />
-        <div className="absolute bottom-1/3 right-1/4 w-[500px] h-[500px] rounded-full bg-[#f3b775]/10 blur-[140px] opacity-45" />
+    <div className="afronile-home w-full bg-[#0f0a08] relative overflow-hidden">
+      <section className="artist-hero" aria-labelledby="hero-heading">
+        <h1 id="hero-heading" className="sr-only">
+          AfroNile — Ethiopian roots. Global grooves.
+        </h1>
+        <Image
+          src="/Hero.jpg"
+          alt="AfroNile — The New Wave artwork"
+          fill
+          priority
+          sizes="100vw"
+          className="hero-art"
+        />
+        <div className="hero-shade" />
+      </section>
+      <div className="artist-masthead">
+        <div className="masthead-details">
+          <span>Ethiopian roots / Global grooves</span>
+          <span>Selamino + Dave On The Track</span>
+        </div>
+        <p className="masthead-name" aria-hidden="true">
+          AFRONILE<span>✳</span>
+        </p>
+        <div className="masthead-details">
+          <span>Afrobeat · Funk · Soul · Jazz</span>
+          <a href="#discography">Enter the sound ↙</a>
+        </div>
       </div>
 
-      {/* Full-Screen Edge-to-Edge Hero Header Section (Inspired directly by the visualizer artwork) */}
-      <section className="relative overflow-hidden w-full min-h-screen flex flex-col justify-center px-6 md:px-12 lg:px-20 pb-20 pt-28 group select-none z-10">
-        
-        {/* Background Hero Image */}
-        <img 
-          src="/Hero.jpg" 
-          alt="AfroNile Hero"
-          className="absolute inset-0 w-full h-full object-cover z-0 opacity-90 pointer-events-none transition-all duration-[3000ms] group-hover:scale-105"
-        />
-        
-        {/* Dark Vignette Gradient Overlays */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0f0a08] via-[#0f0a08]/40 to-[#0f0a08]/50 z-0" />
-
-        <div className="relative z-10 flex flex-col items-center justify-center text-center max-w-5xl mx-auto space-y-10 w-full">
-          
-          {/* Top Line: THE NEW WAVE */}
-          <div className="space-y-4">
-            <span className="text-xs uppercase tracking-[0.4em] text-[#f3b775] font-semibold block animate-pulse">
-              The New Wave
-            </span>
-            
-            {/* Middle Line: AFRONILE (Editorial distressed typography representation) */}
-            <h1 className="text-6xl sm:text-8xl md:text-9xl font-serif font-black tracking-[0.08em] leading-none text-gold-shimmer select-text uppercase drop-shadow-[0_4px_12px_rgba(217,95,48,0.15)]">
-              {artist.stageName}
-            </h1>
-
-            {/* Bottom Line: DAVE ON THE TRACK x SELAMINO */}
-            <span className="text-[10px] md:text-xs uppercase tracking-[0.3em] text-[#e28a47] font-medium block">
-              Dave On The Track x Selamino
-            </span>
-          </div>
-
-          {/* Description biography & controls */}
-          <div className="max-w-2xl space-y-8 flex flex-col items-center">
-            <p className="text-sm md:text-base text-zinc-400 font-light leading-relaxed max-w-xl">
-              Music is the most beautiful thing we can give. We give it with two voices, one heartbeat.
-              <span className="mt-2 block font-medium text-[#e28a47]">AfroNile</span>
-            </p>
-            
-            <div className="flex flex-wrap gap-4 justify-center">
-              <button 
-                onClick={() => {
-                  if (!featuredAlbum || !featuredFirstSong) return;
-                  if (currentTrack?.id === featuredFirstSong.id) {
-                    togglePlay();
-                    return;
-                  }
-                  handleAlbumPlayToggle(featuredAlbum);
-                }}
-                className="h-10 px-8 rounded-md bg-primary hover:bg-primary/95 text-[10px] font-bold uppercase tracking-wider text-white flex items-center gap-2 shadow-lg transition active:scale-98 cursor-pointer"
-                aria-label={featuredAlbum && isAlbumPlaying(featuredAlbum) ? 'Pause' : 'Listen Now'}
-              >
-                {featuredAlbum && isAlbumPlaying(featuredAlbum) ? (
-                  <>
-                    <Pause className="h-3.5 w-3.5 fill-current" />
-                    <span>Pause</span>
-                  </>
-                ) : (
-                  <>
-                    <Play className="h-3.5 w-3.5 fill-current ml-0.5" />
-                    <span>Listen Now</span>
-                  </>
-                )}
-              </button>
-              <Link 
-                href="/artist"
-                className="h-10 px-8 rounded-md border border-zinc-800 bg-zinc-900/30 hover:bg-zinc-900/60 text-[10px] font-bold uppercase tracking-wider text-zinc-200 flex items-center justify-center transition backdrop-blur-sm"
-              >
-                Read Biography
-              </Link>
-            </div>
-          </div>
-
-          {/* Turntable / Vinyl Assembly */}
-          <div className="w-full max-w-md pt-4">
-            <SignatureVinyl />
-          </div>
-
-        </div>
-
-        {/* Scroll Indicator details */}
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2 opacity-35 hover:opacity-75 transition-opacity duration-300 pointer-events-none">
-          <span className="text-[8px] uppercase tracking-[0.25em] text-[#e28a47] font-bold font-sans">Scroll to explore</span>
-          <div className="h-5 w-3.5 border border-zinc-800 rounded-full flex items-start justify-center p-0.5">
-            <div className="w-1 h-1.5 bg-[#d95f30] rounded-full animate-bounce mt-0.5" />
-          </div>
-        </div>
-      </section>
-
       {/* Constrained Grid Content Container */}
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 py-24 space-y-36 z-10 relative">
-        
+      <div className="home-sections z-10 relative">
         {/* Music & Album section */}
-        <section id="discography" className="grid grid-cols-1 lg:grid-cols-3 gap-16 items-start scroll-reveal">
-          
+        <section id="discography" className="record-section">
+          <div className="record-intro">
+            <p className="chapter-label">Side A / The music</p>
+            <h2>
+              A sound of
+              <br />
+              <em>our own.</em>
+            </h2>
+            <p>
+              Ethiopian heritage. A new rhythm.
+              <br />
+              Listen all the way through.
+            </p>
+          </div>
           {/* Album Artwork Side Card */}
-          <div className="lg:col-span-1 glass-card p-6 rounded-lg relative overflow-hidden group text-left">
-            {albums.map((album) => (
+          <div className="record-sleeve group text-left">
+            {albums.slice(0, 1).map((album) => (
               <div key={album.id} className="space-y-6 flex flex-col justify-between">
                 <div className="space-y-4">
-                  <div className="relative aspect-square overflow-hidden rounded-md border border-zinc-800 group shadow-2xl">
-                    <img
+                  <div className="sleeve-art relative aspect-square group">
+                    <Image
+                      width={640}
+                      height={640}
+                      unoptimized={!album.coverImageUrl.startsWith('/')}
                       src={album.coverImageUrl}
                       alt={album.title}
                       className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                     />
-                    <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-300">
-                      <button 
+                    <div className="sleeve-play absolute inset-0 flex items-end justify-end p-5">
+                      <button
                         onClick={() => handleAlbumPlayToggle(album)}
-                        className="h-12 w-12 rounded-full bg-primary text-white flex items-center justify-center hover:scale-105 active:scale-95 transition shadow-lg cursor-pointer"
+                        className="h-16 w-16 rounded-full bg-[#f0e3ca] text-[#291c15] flex items-center justify-center hover:scale-105 active:scale-95 transition shadow-lg cursor-pointer"
                         aria-label={isAlbumPlaying(album) ? 'Pause album' : 'Play album'}
                       >
                         {isAlbumPlaying(album) ? (
@@ -287,10 +243,14 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
                       </button>
                     </div>
                   </div>
-                  
+
                   <div className="space-y-1">
-                    <span className="text-[9px] font-bold text-primary uppercase tracking-widest block font-mono">Nile Basin Record Release</span>
-                    <h3 className="text-xl font-serif font-bold text-white tracking-wide">{album.title}</h3>
+                    <span className="text-[9px] font-bold text-primary uppercase tracking-widest block font-mono">
+                      Featured release
+                    </span>
+                    <h3 className="text-xl font-serif font-bold text-white tracking-wide">
+                      {album.title}
+                    </h3>
                   </div>
                 </div>
 
@@ -299,7 +259,7 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
                     onClick={() => handleAlbumPlayToggle(album)}
                     className={cn(
                       'h-9 px-5 rounded bg-primary hover:bg-primary/90 text-[10px] font-bold uppercase tracking-wider text-white flex items-center gap-1.5 transition active:scale-98 cursor-pointer',
-                      !isAlbumPlaying(album) && 'animate-pulse'
+                      !isAlbumPlaying(album) && 'hover:brightness-110',
                     )}
                     aria-label={isAlbumPlaying(album) ? 'Pause' : 'Listen Now'}
                   >
@@ -321,12 +281,14 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
           </div>
 
           {/* Tracklist List View */}
-          <div className="lg:col-span-2 space-y-6 text-left">
-            <div className="flex items-center gap-2.5 px-1 border-b border-zinc-900 pb-2">
-              <Disc className="h-5 w-5 text-primary" />
-              <h2 className="text-base font-serif font-bold text-white tracking-wider uppercase">Album Tracklist</h2>
+          <div className="record-tracklist text-left">
+            <div className="tracklist-caption">
+              <span>Track listing</span>
+              <span>
+                {albums.reduce((total, album) => total + album.songs.length, 0)} tracks / Press play
+              </span>
             </div>
-            
+
             <div className="space-y-2">
               {albums.flatMap((album) =>
                 album.songs.map((song) => {
@@ -336,23 +298,23 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
                     <div
                       key={song.id}
                       className={cn(
-                        'flex items-center justify-between p-4 rounded border transition-all duration-200 group',
+                        'record-track flex items-center justify-between transition-all duration-200 group',
                         isActive
                           ? 'border-primary/20 bg-[#d95f30]/5'
-                          : 'border-zinc-900 bg-zinc-900/10'
+                          : 'border-zinc-900 bg-zinc-900/10',
                       )}
                     >
-                      <div className="flex items-center gap-4 min-w-0">
+                      <div className="flex flex-1 items-center gap-3 min-w-0 pr-3">
                         <span className="text-xs font-bold text-zinc-650 w-4 text-center tabular-nums font-mono">
                           {song.trackNumber.toString().padStart(2, '0')}
                         </span>
                         <button
                           onClick={() => handleSongPlayToggle(album, song)}
                           className={cn(
-                            'h-8 w-8 rounded-full border flex items-center justify-center shrink-0 transition shadow-sm cursor-pointer',
+                            'h-11 w-11 rounded-full border flex items-center justify-center shrink-0 transition shadow-sm cursor-pointer',
                             isActive
                               ? 'bg-primary border-primary text-white scale-100'
-                              : 'border-zinc-800 hover:border-zinc-700 text-zinc-400 hover:text-white bg-zinc-950/40 hover:scale-105 active:scale-95'
+                              : 'border-zinc-800 hover:border-zinc-700 text-zinc-400 hover:text-white bg-zinc-950/40 hover:scale-105 active:scale-95',
                           )}
                           aria-label={isSongPlaying ? `Pause ${song.title}` : `Play ${song.title}`}
                         >
@@ -362,69 +324,90 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
                             <Play className="h-3.5 w-3.5 fill-current ml-0.5" />
                           )}
                         </button>
-                        <span className={cn('text-xs font-semibold tracking-wide truncate', isActive ? 'text-primary' : 'text-zinc-200')}>
+                        <span
+                          className={cn(
+                            'text-sm font-semibold truncate',
+                            isActive ? 'text-primary' : 'text-zinc-200',
+                          )}
+                        >
                           {song.title}
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-4 text-xs font-medium font-mono tabular-nums text-zinc-550">
-                        <span>{Math.floor(song.durationSeconds / 60)}:{(song.durationSeconds % 60).toString().padStart(2, '0')}</span>
+                      <div className="flex shrink-0 items-center gap-4 text-xs font-medium font-mono tabular-nums text-zinc-550">
+                        <span>
+                          {Math.floor(song.durationSeconds / 60)}:
+                          {(song.durationSeconds % 60).toString().padStart(2, '0')}
+                        </span>
                       </div>
                     </div>
                   );
-                })
+                }),
               )}
             </div>
           </div>
         </section>
 
-        {/* Music Video — ambient embed (no YouTube chrome / interaction) */}
-        <section className="space-y-6 scroll-reveal text-left">
-          <div className="flex items-center gap-2 border-b border-zinc-900 pb-3">
-            <Play className="h-4.5 w-4.5 text-primary" />
-            <h2 className="text-base font-serif font-bold text-white tracking-wider uppercase">Music Video</h2>
-          </div>
-          <div className="relative overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 shadow-2xl">
-            <div className="relative aspect-video w-full overflow-hidden">
-              {/* Scale past edges so YouTube logo / title chrome stay cropped out */}
-              <iframe
-                src="https://www.youtube-nocookie.com/embed/7GcKyu1B9BQ?autoplay=1&mute=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&modestbranding=1&playsinline=1&rel=0&showinfo=0&loop=1&playlist=7GcKyu1B9BQ"
-                title="AfroNile music video"
-                allow="autoplay; encrypted-media"
-                referrerPolicy="strict-origin-when-cross-origin"
-                tabIndex={-1}
-                className="pointer-events-none absolute left-1/2 top-1/2 h-[115%] w-[115%] max-w-none -translate-x-1/2 -translate-y-1/2 border-0"
-              />
-              {/* Blocks clicks/hover so YouTube UI never appears */}
-              <div
-                className="absolute inset-0 z-10 cursor-default"
-                aria-hidden="true"
-              />
-              {/* Soft edge blend into page */}
-              <div
-                className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#0f0a08]/50 via-transparent to-[#0f0a08]/20"
-                aria-hidden="true"
-              />
+        <section id="watch" className="cinema-section scroll-mt-28">
+          <div className="section-heading">
+            <div>
+              <p className="chapter-label">Side B / In motion</p>
+              <h2>
+                Sound you
+                <br />
+                <em>can feel.</em>
+              </h2>
             </div>
+            <a
+              href="https://www.youtube.com/watch?v=7GcKyu1B9BQ"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Watch on YouTube ↗
+            </a>
+          </div>
+          <iframe
+            src="https://www.youtube-nocookie.com/embed/7GcKyu1B9BQ?rel=0"
+            title="AfroNile music performance"
+            loading="lazy"
+            allow="encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+            className="cinema-screen aspect-video w-full bg-black"
+          />
+          <div className="film-caption">
+            <span>AfroNile / Ayy Fikir</span>
+            <span>Picture. Rhythm. Feeling.</span>
           </div>
         </section>
 
         {/* Tour & Shows Section */}
-        <section className="space-y-8 scroll-reveal text-left">
-          <div className="flex items-center gap-2 border-b border-zinc-900 pb-3">
-            <Music className="h-4.5 w-4.5 text-primary" />
-            <h2 className="text-base font-serif font-bold text-white tracking-wider uppercase">Tour & Live Dates</h2>
+        <section className="shows-section space-y-8 text-left">
+          <div className="section-heading">
+            <div>
+              <p className="chapter-label">The live experience</p>
+              <h2>
+                Meet us <em>there.</em>
+              </h2>
+            </div>
+            <Link href="/tour">All live dates ↗</Link>
           </div>
 
           <div className="space-y-3">
+            {events.length === 0 && (
+              <p className="rounded-lg border border-white/10 p-6 text-muted-foreground">
+                New dates are on the way. Follow AfroNile for the next announcement.
+              </p>
+            )}
             {events.map((event) => {
               const ticketProd = ticketProducts.find((p) => p.sku === `TICKET_${event.id}`);
-              const status: TicketStatus = 
-                !ticketProd || ticketProd.stockQuantity === 0 
-                  ? 'SOLD_OUT' 
-                  : ticketProd.stockQuantity < 10 
-                  ? 'LOW_STOCK' 
-                  : 'AVAILABLE';
+              const status: TicketStatus = !ticketProd
+                ? 'NOT_ON_SALE'
+                : ticketProd.stockQuantity === 0
+                  ? 'SOLD_OUT'
+                  : ticketProd.stockQuantity < 10
+                    ? 'LOW_STOCK'
+                    : 'AVAILABLE';
 
               return (
                 <EventRow
@@ -434,7 +417,7 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
                   venueName={event.venueName}
                   venueAddress={event.venueAddress}
                   eventDate={event.eventDate}
-                  priceCents={ticketProd?.priceCents || 4500}
+                  priceCents={ticketProd?.priceCents ?? null}
                   ticketStatus={status}
                   stockLeft={ticketProd?.stockQuantity ?? 0}
                   onBuyTickets={() => {
@@ -446,12 +429,48 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
           </div>
         </section>
 
+        <section className="about-preview artist-story">
+          <div className="portrait-pair grid grid-cols-2 gap-3">
+            <Image
+              src="/selamino-biography.jpg"
+              alt="Selamino, AfroNile guitarist"
+              width={420}
+              height={560}
+              className="aspect-[3/4] object-cover"
+            />
+            <Image
+              src="/dave-on-the-track-biography.jpg"
+              alt="Dave On The Track, AfroNile producer"
+              width={420}
+              height={560}
+              className="mt-10 aspect-[3/4] object-cover"
+            />
+          </div>
+          <div>
+            <p className="chapter-label">The people behind the sound</p>
+            <h2>
+              Two stories.
+              <br />
+              <em>One frequency.</em>
+            </h2>
+            <p className="my-6 text-muted-foreground leading-relaxed">
+              {artist.bio?.split(/\n\s*\n/)[0] ||
+                'Selamino and Dave On The Track bring Ethiopian musical heritage and modern production into the same room. AfroNile is where their stories meet.'}
+            </p>
+            <Link className="text-link" href="/artist">
+              Meet AfroNile <span>↗</span>
+            </Link>
+          </div>
+        </section>
+
         {/* Merchandise Shop */}
-        <section className="space-y-8 text-left">
-          <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-3">
-            <div className="flex items-center gap-2">
-              <ShoppingCart className="h-4.5 w-4.5 text-primary" />
-              <h2 className="text-base font-serif font-bold uppercase tracking-wider text-white">Official Shop</h2>
+        <section className="merch-section space-y-8 text-left">
+          <div className="section-heading">
+            <div>
+              <p className="chapter-label">Objects from our world</p>
+              <h2>
+                For the <em>collection.</em>
+              </h2>
             </div>
             <Link
               href="/shop"
@@ -460,35 +479,30 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
               View all
             </Link>
           </div>
-          
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
+
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
             {merchItems.length === 0 ? (
               <div className="col-span-full rounded-2xl border border-dashed border-white/10 py-16 text-center font-mono text-sm text-zinc-400">
                 No merch listed yet.
               </div>
             ) : (
               merchItems.map((item) => (
-                <div
-                  key={item.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setSelectedProduct(item)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      setSelectedProduct(item);
-                    }
-                  }}
-                  className="group flex cursor-pointer flex-col justify-between rounded-2xl border border-white/20 bg-[#1f1915] p-4 shadow-[0_20px_50px_rgba(0,0,0,0.35)] transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:bg-[#2a221c] hover:shadow-[0_24px_60px_rgba(217,95,48,0.14)] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                >
+                <div key={item.id} className="merch-object group flex flex-col justify-between">
                   <div className="space-y-5 text-left">
                     {/* Bright product stage — same treatment as /shop */}
                     <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-black/5 bg-[#f7f1e8] shadow-[inset_0_1px_0_rgba(255,255,255,0.65)]">
                       <div className="absolute inset-0 bg-gradient-to-b from-white/70 via-transparent to-[#e8dcc8]/40 pointer-events-none" />
                       <div className="relative h-full w-full">
-                        {renderProductGraphic(item.title, item.imageUrl)}
+                        <button
+                          type="button"
+                          className="h-full w-full"
+                          aria-label={`View ${item.title}`}
+                          onClick={() => setSelectedProduct(item)}
+                        >
+                          {renderProductGraphic(item.title, item.imageUrl)}
+                        </button>
                       </div>
-                      
+
                       {item.stockQuantity <= 10 && item.stockQuantity > 0 && (
                         <span className="absolute top-3 right-3 rounded-md border border-amber-600/20 bg-amber-400 px-2 py-0.5 font-mono text-[8px] font-bold uppercase tracking-wider text-black shadow-sm">
                           Low Stock
@@ -505,9 +519,9 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
 
                     <div className="space-y-1 px-1">
                       <span className="block font-mono text-[9px] font-bold uppercase tracking-widest text-primary">
-                        Collector Edition
+                        AfroNile merchandise
                       </span>
-                      <h3 className="truncate text-base font-bold text-white transition-colors group-hover:text-primary">
+                      <h3 className="text-base font-bold text-white transition-colors group-hover:text-primary">
                         {item.title}
                       </h3>
                     </div>
@@ -534,11 +548,33 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
         </section>
       </div>
 
+      <section className="community-section site-container">
+        <p className="eyebrow">Stay in the rhythm</p>
+        <h2>There’s more to come.</h2>
+        <p>New music, live moments and stories from the studio.</p>
+        <Link className="button-outline" href="/artist">
+          Follow AfroNile ↗
+        </Link>
+        <p className="text-xs">Mailing-list signup coming soon.</p>
+      </section>
+      <section className="booking-section">
+        <div className="site-container">
+          <p className="eyebrow">Festivals · Venues · Private events</p>
+          <h2>
+            Bring the groove
+            <br />
+            <em>to your stage.</em>
+          </h2>
+          <a
+            className="button-primary"
+            href={`mailto:${site.email}?subject=AfroNile%20booking%20inquiry`}
+          >
+            Let’s make it happen ↗
+          </a>
+        </div>
+      </section>
       {selectedProduct && (
-        <ProductDetailModal
-          product={selectedProduct}
-          onClose={() => setSelectedProduct(null)}
-        />
+        <ProductDetailModal product={selectedProduct} onClose={() => setSelectedProduct(null)} />
       )}
     </div>
   );

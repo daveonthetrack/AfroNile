@@ -5,20 +5,20 @@ import { rateLimiter } from './lib/rate-limit';
 
 // Global security headers definition
 const SECURITY_HEADERS = {
-  'Content-Security-Policy': 
+  'Content-Security-Policy':
     "default-src 'self'; " +
     "base-uri 'self'; " +
     "frame-ancestors 'self'; " +
     "form-action 'self' https://checkout.stripe.com; " +
-    "script-src 'self' 'unsafe-inline' https://js.stripe.com https://checkout.stripe.com; " +
-    "connect-src 'self' https://api.stripe.com https://checkout.stripe.com wss://*.vercel.com; " +
+    `script-src 'self' 'unsafe-inline' ${process.env.NODE_ENV === 'development' ? "'unsafe-eval' " : ''}https://js.stripe.com https://checkout.stripe.com; ` +
+    "connect-src 'self' https://api.stripe.com https://checkout.stripe.com https://*.stripe.com wss://*.vercel.com; " +
     "frame-src 'self' https://js.stripe.com https://checkout.stripe.com https://hooks.stripe.com https://www.youtube-nocookie.com https://www.youtube.com; " +
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
     "font-src 'self' https://fonts.gstatic.com; " +
     "img-src 'self' data: blob: https://*.stripe.com https://images.unsplash.com; " +
     "media-src 'self'; " +
     "object-src 'none'; " +
-    "upgrade-insecure-requests;",
+    (process.env.NODE_ENV === 'production' ? 'upgrade-insecure-requests;' : ''),
   'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
   'X-Frame-Options': 'SAMEORIGIN',
   'X-Content-Type-Options': 'nosniff',
@@ -39,7 +39,7 @@ export async function middleware(req: NextRequest) {
     } else if (pathname.startsWith('/api/tickets/verify')) {
       rateConfig = { limit: 30, windowMs: 60000 }; // 30 ticket validations per minute
     } else if (pathname.startsWith('/api/checkout')) {
-      rateConfig = { limit: 5, windowMs: 60000 };  // 5 checkouts per minute
+      rateConfig = { limit: 5, windowMs: 60000 }; // 5 checkouts per minute
     } else if (pathname.startsWith('/api/live/support')) {
       rateConfig = { limit: 10, windowMs: 60000 }; // 10 support sessions per minute
     }
@@ -48,11 +48,11 @@ export async function middleware(req: NextRequest) {
       const check = rateLimiter.limit(ip, pathname, rateConfig);
       if (!check.success) {
         const response = NextResponse.json(
-          { 
-            error: 'TOO_MANY_REQUESTS', 
-            message: 'Too many requests. Please slow down and try again later.' 
+          {
+            error: 'TOO_MANY_REQUESTS',
+            message: 'Too many requests. Please slow down and try again later.',
           },
-          { status: 429 }
+          { status: 429 },
         );
         response.headers.set('Retry-After', String(Math.ceil((check.reset - Date.now()) / 1000)));
         return response;
@@ -86,7 +86,11 @@ export async function middleware(req: NextRequest) {
           const url = new URL('/', req.url);
           url.searchParams.set('error', 'UNAUTHORIZED_ACCESS');
           response = NextResponse.redirect(url);
-        } else if (pathname.startsWith('/verify') && claims.role !== 'ADMIN' && claims.role !== 'STAFF') {
+        } else if (
+          pathname.startsWith('/verify') &&
+          claims.role !== 'ADMIN' &&
+          claims.role !== 'STAFF'
+        ) {
           const url = new URL('/', req.url);
           url.searchParams.set('error', 'UNAUTHORIZED_ACCESS');
           response = NextResponse.redirect(url);
@@ -109,7 +113,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml).*)',
-  ],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml).*)'],
 };

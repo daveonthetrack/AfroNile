@@ -6,7 +6,7 @@ import { cn } from '../../lib/utils';
 
 /** Shared dark-theme surface tokens for the admin console */
 export const adminSurfaceClass =
-  'rounded-xl border border-white/[0.08] bg-[#141210] shadow-lg shadow-black/25';
+  'admin-surface rounded-xl border border-white/[0.08] bg-[#141210] shadow-lg shadow-black/25';
 
 export const adminInputClass =
   'h-10 w-full rounded-lg border border-white/[0.08] bg-[#0c0a09] px-3 text-sm text-white placeholder:text-zinc-600 focus:border-primary/40 focus:outline-none focus:ring-1 focus:ring-primary/20 transition';
@@ -47,7 +47,7 @@ export function AdminButton({
       className={cn(
         'inline-flex h-10 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50',
         adminButtonVariants[variant],
-        className
+        className,
       )}
       {...props}
     >
@@ -84,10 +84,7 @@ export function AdminModalShell({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
       <div
-        className={cn(
-          adminSurfaceClass,
-          'w-full max-w-md animate-in zoom-in-95 p-6 duration-200'
-        )}
+        className={cn(adminSurfaceClass, 'w-full max-w-md animate-in zoom-in-95 p-6 duration-200')}
       >
         <div className="mb-5 flex items-center justify-between border-b border-white/[0.06] pb-4">
           <h3 className="text-sm font-semibold text-white">{title}</h3>
@@ -124,7 +121,7 @@ export function AdminDrawerShell({
       <div
         className={cn(
           adminSurfaceClass,
-          'flex h-full w-full max-w-lg flex-col rounded-none border-l border-white/[0.08] p-0 shadow-2xl animate-in slide-in-from-right duration-300'
+          'flex h-full w-full max-w-lg flex-col rounded-none border-l border-white/[0.08] p-0 shadow-2xl animate-in slide-in-from-right duration-300',
         )}
       >
         <div className="flex items-start justify-between border-b border-white/[0.06] px-6 py-5">
@@ -144,9 +141,7 @@ export function AdminDrawerShell({
           </button>
         </div>
         <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
-        {footer ? (
-          <div className="border-t border-white/[0.06] px-6 py-4">{footer}</div>
-        ) : null}
+        {footer ? <div className="border-t border-white/[0.06] px-6 py-4">{footer}</div> : null}
       </div>
     </div>
   );
@@ -168,14 +163,19 @@ export function StatCard({
   iconBgClass?: string;
 }) {
   return (
-    <div className={cn(adminSurfaceClass, 'p-5')}>
+    <div className={cn(adminSurfaceClass, 'admin-stat p-5')}>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 space-y-1">
           <p className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">{label}</p>
           <p className="text-2xl font-semibold tracking-tight text-white tabular-nums">{value}</p>
           {hint ? <div className="pt-1 text-xs text-zinc-500">{hint}</div> : null}
         </div>
-        <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border', iconBgClass)}>
+        <div
+          className={cn(
+            'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border',
+            iconBgClass,
+          )}
+        >
           <Icon className={cn('h-4 w-4', accentClass)} />
         </div>
       </div>
@@ -236,9 +236,16 @@ export function AdminFilterBar({
   children?: React.ReactNode;
 }) {
   return (
-    <div className={cn(adminSurfaceClass, 'flex flex-col gap-4 p-4 md:flex-row md:items-center md:justify-between')}>
+    <div
+      className={cn(
+        adminSurfaceClass,
+        'flex flex-col gap-4 p-4 md:flex-row md:items-center md:justify-between',
+      )}
+    >
       <div>
-        <p className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">{subtitle ?? 'Manage'}</p>
+        <p className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">
+          {subtitle ?? 'Manage'}
+        </p>
         <h2 className="text-lg font-semibold text-white">{title}</h2>
       </div>
       {children ? <div className="flex flex-wrap items-center gap-3">{children}</div> : null}

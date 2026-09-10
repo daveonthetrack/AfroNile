@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { LiveStatusResponse, LiveFeedItem } from '../types';
 
@@ -12,9 +12,10 @@ export function useLiveState(initialEventId?: string) {
   const [checkingIn, setCheckingIn] = useState(false);
   const [checkInError, setCheckInError] = useState<string | null>(null);
 
+  const attemptedShow = useRef<string | null>(null);
+
   // Parse QR parameters
   const showParam = searchParams.get('show');
-  const songParam = searchParams.get('song');
   const sourceParam = searchParams.get('source');
 
   // 1. Connect to SSE event stream
@@ -25,10 +26,9 @@ export function useLiveState(initialEventId?: string) {
       try {
         const data = JSON.parse(event.data);
         if (data.liveStatus) {
-          if (songParam && data.liveStatus.currentSong) {
-            data.liveStatus.currentSong.id = songParam;
-          }
           setLiveStatus(data.liveStatus);
+        } else {
+          setLiveStatus(null);
         }
 
         if (Array.isArray(data.comments)) {
@@ -36,7 +36,10 @@ export function useLiveState(initialEventId?: string) {
             id: c.id,
             type: 'SUPPORT',
             text: `Vibe: "${c.comment}"`,
-            timestamp: new Date(c.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            timestamp: new Date(c.createdAt).toLocaleTimeString([], {
+              hour: '2-digit',
+              minute: '2-digit',
+            }),
           }));
           setFeedItems(items.slice(0, 5));
         }
@@ -52,12 +55,13 @@ export function useLiveState(initialEventId?: string) {
     return () => {
       eventSource.close();
     };
-  }, [songParam]);
+  }, []);
 
   // 2. Perform background check-in when show QR parameter is matched
   useEffect(() => {
     const targetShowId = showParam || initialEventId;
-    if (!targetShowId || checkedIn || checkingIn) return;
+    if (!targetShowId || attemptedShow.current === targetShowId) return;
+    attemptedShow.current = targetShowId;
 
     async function triggerCheckIn() {
       setCheckingIn(true);

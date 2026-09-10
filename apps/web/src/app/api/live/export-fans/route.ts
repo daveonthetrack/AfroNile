@@ -3,6 +3,10 @@ import { prisma } from '@repo/database';
 import { verifyAdminFromRequest } from '@/lib/auth';
 
 export const revalidate = 0;
+function csvText(value: string): string {
+  const escaped = value.replace(/"/g, '""').replace(/[\r\n]/g, ' ');
+  return /^[\s]*[=+@-]/.test(escaped) ? "'" + escaped : escaped;
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -22,9 +26,7 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    const paidContributions = contributions.filter(
-      (entry) => entry.stripeSessionId
-    );
+    const paidContributions = contributions.filter((entry) => entry.stripeSessionId);
 
     let csv = 'Email,Phone,Donation Amount,Comment,Pledge Date\n';
 
@@ -36,10 +38,10 @@ export async function GET(req: NextRequest) {
       if (seenEmails.has(cleanEmail)) continue;
       seenEmails.add(cleanEmail);
 
-      const emailVal = entry.email.replace(/"/g, '""');
-      const phoneVal = (entry.phone || '').replace(/"/g, '""');
+      const emailVal = csvText(entry.email);
+      const phoneVal = csvText(entry.phone || '');
       const amountVal = `$${(entry.amountCents / 100).toFixed(2)}`;
-      const commentVal = (entry.comment || '').replace(/"/g, '""').replace(/\n/g, ' ');
+      const commentVal = csvText(entry.comment || '');
       const dateVal = new Date(entry.createdAt).toISOString();
 
       csv += `"${emailVal}","${phoneVal}","${amountVal}","${commentVal}","${dateVal}"\n`;
