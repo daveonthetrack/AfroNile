@@ -51,6 +51,6 @@ export default async function MusicPage() {
 
 export const metadata = pageMetadata(
   'Music',
-  'Listen to AfroNile\u2019s albums and discover Ethiopian roots, Afrobeat, funk, soul and jazz.',
+  'Listen to AfroNile\u2019s albums and discover African Root, Afrobeat, funk, soul and jazz.',
   '/music',
 );

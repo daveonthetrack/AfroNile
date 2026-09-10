@@ -41,7 +41,7 @@ export function MusicClient({ artistName, albums }: MusicClientProps) {
         eyebrow="The AfroNile discography"
         title="Find your"
         accent="frequency."
-        description="Ethiopian roots, reimagined. Explore the records and let the music take you somewhere."
+        description="African Root, reimagined. Explore the records and let the music take you somewhere."
       />
 
       {/* Premium Vinyl Browsing Interface */}

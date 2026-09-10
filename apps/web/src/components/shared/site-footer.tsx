@@ -24,7 +24,7 @@ export function SiteFooter() {
             AFRONILE
           </Link>
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
-            Ethiopian roots. A global groove.
+            African Root. A global groove.
             <br />
             Made with soul in the DMV.
           </p>

@@ -31,9 +31,9 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://afronile.live'),
-  title: 'AfroNile | Ethiopian Roots. Global Grooves.',
+  title: 'AfroNile | African Root. Global Grooves.',
   description:
-    'Ethiopian roots. A global groove. Discover music, live shows and official merchandise from AfroNile.',
+    'African Root. A global groove. Discover music, live shows and official merchandise from AfroNile.',
   alternates: {
     canonical: '/',
   },
@@ -43,9 +43,9 @@ export const metadata: Metadata = {
     shortcut: '/favicon.ico',
   },
   openGraph: {
-    title: 'AfroNile | Ethiopian Roots. Global Grooves.',
+    title: 'AfroNile | African Root. Global Grooves.',
     description:
-      'Ethiopian roots. A global groove. Discover music, live shows and official merchandise from AfroNile.',
+      'African Root. A global groove. Discover music, live shows and official merchandise from AfroNile.',
     url: '/',
     siteName: 'AfroNile',
     images: [{ url: '/Hero.jpg', width: 1200, height: 630, alt: 'AfroNile Hero' }],
@@ -53,9 +53,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'AfroNile | Ethiopian Roots. Global Grooves.',
+    title: 'AfroNile | African Root. Global Grooves.',
     description:
-      'Ethiopian roots. A global groove. Discover music, live shows and official merchandise from AfroNile.',
+      'African Root. A global groove. Discover music, live shows and official merchandise from AfroNile.',
     images: ['/Hero.jpg'],
   },
 };

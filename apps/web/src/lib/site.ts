@@ -5,7 +5,7 @@ export const site = {
   name: 'AfroNile',
   email: 'theafronile@gmail.com',
   description:
-    'Ethiopian roots. A global groove. AfroNile brings Afrobeat, funk, soul and jazz together from the Washington, DC area.',
+    'African Root. A global groove. AfroNile brings Afrobeat, funk, soul and jazz together from the Washington, DC area.',
 };
 
 export function pageMetadata(title: string, description: string, path: string): Metadata {

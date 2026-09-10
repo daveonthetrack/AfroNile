@@ -172,7 +172,7 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
     <div className="afronile-home w-full bg-[#0f0a08] relative overflow-hidden">
       <section className="artist-hero" aria-labelledby="hero-heading">
         <h1 id="hero-heading" className="sr-only">
-          AfroNile — Ethiopian roots. Global grooves.
+          AfroNile — African Root. Global grooves.
         </h1>
         <Image
           src="/Hero.jpg"
@@ -186,7 +186,7 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
       </section>
       <div className="artist-masthead">
         <div className="masthead-details">
-          <span>Ethiopian roots / Global grooves</span>
+          <span>African Root / Global grooves</span>
           <span>Selamino + Dave On The Track</span>
         </div>
         <p className="masthead-name" aria-hidden="true">
