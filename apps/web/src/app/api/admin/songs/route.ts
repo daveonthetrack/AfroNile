@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@repo/database';
 import { verifyAdminFromCookies } from '@/lib/auth';
+import { revalidatePublicPages } from '@/lib/revalidate-public';
 
 export async function POST(req: NextRequest) {
   try {
@@ -42,6 +43,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    revalidatePublicPages();
     return NextResponse.json({ success: true, song }, { status: 201 });
   } catch (error: unknown) {
     console.error('Failed to create song:', error);
@@ -91,6 +93,7 @@ export async function PUT(req: NextRequest) {
       },
     });
 
+    revalidatePublicPages();
     return NextResponse.json({ success: true, song });
   } catch (error: unknown) {
     console.error('Failed to update song:', error);
@@ -113,6 +116,7 @@ export async function DELETE(req: NextRequest) {
 
     await prisma.song.delete({ where: { id } });
 
+    revalidatePublicPages();
     return NextResponse.json({ success: true });
   } catch (error: unknown) {
     console.error('Failed to delete song:', error);

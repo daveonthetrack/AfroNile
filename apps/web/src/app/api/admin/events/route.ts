@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@repo/database';
 import { verifyAdminFromCookies } from '@/lib/auth';
+import { revalidatePublicPages } from '@/lib/revalidate-public';
 
 export async function POST(req: NextRequest) {
   try {
@@ -42,6 +43,7 @@ export async function POST(req: NextRequest) {
       return created;
     });
 
+    revalidatePublicPages();
     return NextResponse.json({ success: true, event }, { status: 201 });
   } catch (error) {
     console.error('Failed to create event:', error);
@@ -71,6 +73,7 @@ export async function PUT(req: NextRequest) {
       },
     });
 
+    revalidatePublicPages();
     return NextResponse.json({ success: true, event });
   } catch (error) {
     console.error('Failed to update event:', error);
@@ -108,6 +111,7 @@ export async function DELETE(req: NextRequest) {
       where: { id },
     });
 
+    revalidatePublicPages();
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Failed to delete event:', error);

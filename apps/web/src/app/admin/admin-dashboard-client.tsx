@@ -33,6 +33,9 @@ import {
   ExternalLink,
   Disc,
   ListMusic,
+  Radio,
+  Package,
+  Clock,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { compressImageForUpload } from '../../lib/compress-image';
@@ -44,6 +47,7 @@ import {
   AdminSelect,
   AdminTableShell,
   StatCard,
+  TrendChart,
   adminInputClass,
   adminTableFooterClass,
   adminTableHeadClass,
@@ -549,31 +553,6 @@ export default function AdminDashboardClient() {
     triggerQuickAction('Successfully exported active ledger records to JSON.');
   };
 
-  // SVG Chart path calculators
-  const buildSvgPath = (
-    points: ChartDataPoint[],
-    type: 'sales' | 'donations',
-    width: number,
-    height: number,
-  ) => {
-    if (points.length === 0) return { linePath: '', coords: [], maxVal: 0 };
-    const maxVal = Math.max(...points.map((p) => (type === 'sales' ? p.sales : p.donations)), 0);
-    const chartScale = Math.max(maxVal, 1000);
-    const coords = points.map((p, idx) => {
-      const val = type === 'sales' ? p.sales : p.donations;
-      const x = (idx / (points.length - 1)) * width;
-      const y = height - (val / chartScale) * (height - 20) - 10;
-      return { x, y };
-    });
-
-    // Build path line
-    let d = `M ${coords[0].x} ${coords[0].y}`;
-    for (let i = 1; i < coords.length; i++) {
-      d += ` L ${coords[i].x} ${coords[i].y}`;
-    }
-    return { linePath: d, coords, maxVal };
-  };
-
   // Product handlers
   const handleOpenProductModal = (product: any | null) => {
     if (product) {
@@ -970,33 +949,70 @@ export default function AdminDashboardClient() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const chartWidth = 600;
-  const chartHeight = 220;
-  const salesChartInfo = buildSvgPath(timeSeries, 'sales', chartWidth, chartHeight);
-  const donationsChartInfo = buildSvgPath(timeSeries, 'donations', chartWidth, chartHeight);
+  const salesTotal30 = timeSeries.reduce((sum, p) => sum + p.sales, 0);
+  const donationsTotal30 = timeSeries.reduce((sum, p) => sum + p.donations, 0);
 
   const sidebarLinks = [
-    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'live', label: 'Live Room', icon: HeartHandshake },
-    { id: 'orders', label: 'Orders', icon: ShoppingBag, count: filteredOrders.length },
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard, group: 'Workspace' },
+    { id: 'live', label: 'Live Room', icon: Radio, group: 'Workspace' },
+    {
+      id: 'orders',
+      label: 'Orders',
+      icon: ShoppingBag,
+      count: filteredOrders.length,
+      group: 'Money',
+    },
     {
       id: 'donations',
       label: 'Contributions',
       icon: HeartHandshake,
       count: filteredDonations.length,
+      group: 'Money',
     },
-    { id: 'albums', label: 'Albums', icon: Disc, count: filteredAlbums.length },
-    { id: 'songs', label: 'Songs', icon: ListMusic, count: filteredSongs.length },
-    { id: 'inventory', label: 'Products', icon: Sliders },
     {
       id: 'tickets',
       label: 'Tickets',
       icon: Ticket,
       count: filteredTickets.filter((t) => !t.isScanned).length,
+      group: 'Money',
     },
-    { id: 'events', label: 'Events', icon: Calendar },
-    { id: 'news', label: 'News', icon: FileCode },
+    { id: 'albums', label: 'Albums', icon: Disc, count: filteredAlbums.length, group: 'Catalog' },
+    { id: 'songs', label: 'Songs', icon: ListMusic, count: filteredSongs.length, group: 'Catalog' },
+    { id: 'inventory', label: 'Products', icon: Sliders, group: 'Catalog' },
+    { id: 'events', label: 'Events', icon: Calendar, group: 'Content' },
+    { id: 'news', label: 'News', icon: FileCode, group: 'Content' },
   ] as const;
+
+  const goTo = (tab: typeof activeTab) => {
+    setActiveTab(tab);
+    setSearchQuery('');
+  };
+
+  // Things on the overview that need a decision from the team.
+  const now = Date.now();
+  const upcomingEvents = events
+    .filter((event) => new Date(event.eventDate).getTime() > now)
+    .sort((a, b) => new Date(a.eventDate).getTime() - new Date(b.eventDate).getTime());
+  const nextEvent = upcomingEvents[0];
+  const daysToNextEvent = nextEvent
+    ? Math.ceil((new Date(nextEvent.eventDate).getTime() - now) / 86400000)
+    : null;
+  const soldOutProducts = inventory.filter((p) => p.type === 'MERCHANDISE' && p.stockQuantity <= 0);
+  const lowStockProducts = inventory.filter(
+    (p) => p.type === 'MERCHANDISE' && p.stockQuantity > 0 && p.stockQuantity <= 5,
+  );
+  const pendingOrders = recentOrders.filter((o) => o.status === 'PENDING');
+  const greeting = (() => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good morning.';
+    if (hour < 18) return 'Good afternoon.';
+    return 'Good evening.';
+  })();
+  const todayLabel = new Date().toLocaleDateString(undefined, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  });
 
   const tabTitles: Record<typeof activeTab, string> = {
     overview: 'Overview',
@@ -1053,28 +1069,20 @@ export default function AdminDashboardClient() {
         </div>
       )}
 
-      <aside
-        className={cn(
-          'admin-sidebar relative z-40 flex shrink-0 flex-col border-r border-white/[0.08] bg-[#0f0d0b]/95 backdrop-blur-xl transition-all duration-300',
-          sidebarCollapsed ? 'w-[72px]' : 'w-64',
-        )}
-      >
-        <div className="flex h-16 items-center justify-between border-b border-white/[0.06] px-4">
-          <div className="flex items-center gap-3 overflow-hidden">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-gradient-to-br from-primary/20 to-primary/5">
-              <span className="text-xs font-bold text-primary">AN</span>
-            </div>
+      <aside className={cn('admin-sidebar', sidebarCollapsed && 'is-collapsed')}>
+        <div className="admin-brand">
+          <a href="/" target="_blank" rel="noopener noreferrer" className="admin-brand__mark">
+            <Image src="/Logo_transparent.png" alt="" width={36} height={36} />
             {!sidebarCollapsed && (
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-white">AFRONILE</p>
-                <p className="truncate text-xs text-zinc-500">Backstage workspace</p>
-              </div>
+              <span>
+                <strong>AFRONILE</strong>
+                <small>Backstage</small>
+              </span>
             )}
-          </div>
-
+          </a>
           <button
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-transparent text-zinc-400 transition hover:border-white/[0.08] hover:bg-white/[0.04] hover:text-white"
+            className="admin-icon-btn"
             aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             {sidebarCollapsed ? (
@@ -1085,119 +1093,89 @@ export default function AdminDashboardClient() {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-          {sidebarLinks.map((link) => {
+        <nav className="admin-nav">
+          {sidebarLinks.map((link, index) => {
             const Icon = link.icon;
             const isActive = activeTab === link.id;
+            const startsGroup = index === 0 || sidebarLinks[index - 1].group !== link.group;
             return (
-              <button
-                key={link.id}
-                aria-label={link.label}
-                aria-current={isActive ? 'page' : undefined}
-                title={link.label}
-                onClick={() => {
-                  setActiveTab(link.id);
-                  setSearchQuery('');
-                }}
-                className={cn(
-                  'group flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left transition',
-                  isActive
-                    ? 'bg-primary/12 text-white ring-1 ring-primary/25 shadow-sm shadow-primary/5'
-                    : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200',
+              <React.Fragment key={link.id}>
+                {startsGroup && !sidebarCollapsed && (
+                  <p className="admin-nav__group">{link.group}</p>
                 )}
-              >
-                <div className="flex items-center gap-3 overflow-hidden">
-                  <Icon
-                    className={cn(
-                      'h-4 w-4 shrink-0',
-                      isActive ? 'text-primary' : 'text-zinc-500 group-hover:text-zinc-300',
-                    )}
-                  />
-                  {!sidebarCollapsed && (
-                    <span className="truncate text-sm font-medium">{link.label}</span>
+                {startsGroup && sidebarCollapsed && index > 0 && <hr className="admin-nav__rule" />}
+                <button
+                  aria-label={link.label}
+                  aria-current={isActive ? 'page' : undefined}
+                  title={link.label}
+                  onClick={() => goTo(link.id)}
+                  className="admin-nav__item"
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  {!sidebarCollapsed && <span className="truncate">{link.label}</span>}
+                  {!sidebarCollapsed && 'count' in link && (link.count as number) > 0 && (
+                    <em>{link.count}</em>
                   )}
-                </div>
-                {!sidebarCollapsed && 'count' in link && (link.count as number) > 0 && (
-                  <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
-                    {link.count}
-                  </span>
-                )}
-              </button>
+                </button>
+              </React.Fragment>
             );
           })}
         </nav>
 
-        <div className="space-y-2 border-t border-white/[0.06] p-3">
+        <div className="admin-sidebar__foot">
+          <a
+            href="/live/screen"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="admin-nav__item"
+            title="Open the live display"
+          >
+            <Maximize2 className="h-4 w-4 shrink-0" />
+            {!sidebarCollapsed && <span>Live display</span>}
+          </a>
           <a
             href="/"
             target="_blank"
             rel="noopener noreferrer"
-            className={cn(
-              'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-zinc-400 transition hover:bg-white/[0.04] hover:text-white',
-              sidebarCollapsed && 'justify-center px-0',
-            )}
+            className="admin-nav__item"
             title="View public site"
           >
             <ExternalLink className="h-4 w-4 shrink-0" />
-            {!sidebarCollapsed && <span className="text-sm font-medium">View site</span>}
+            {!sidebarCollapsed && <span>View site</span>}
           </a>
-
           <button
             onClick={handleLogout}
             disabled={loggingOut}
-            className={cn(
-              'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-zinc-400 transition hover:bg-red-500/10 hover:text-red-300 disabled:opacity-50',
-              sidebarCollapsed && 'justify-center px-0',
-            )}
+            className="admin-nav__item admin-nav__item--danger"
             title="Sign out"
           >
             <LogOut className="h-4 w-4 shrink-0" />
-            {!sidebarCollapsed && (
-              <span className="text-sm font-medium">
-                {loggingOut ? 'Signing out...' : 'Sign out'}
-              </span>
-            )}
+            {!sidebarCollapsed && <span>{loggingOut ? 'Signing out…' : 'Sign out'}</span>}
           </button>
-
-          <div
-            className={cn(
-              'flex items-center gap-3 overflow-hidden px-1 pt-1',
-              sidebarCollapsed && 'justify-center',
-            )}
-          >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-[#141210]">
-              <Users className="h-4 w-4 text-zinc-400" />
-            </div>
-            {!sidebarCollapsed && (
-              <div className="min-w-0 text-left">
-                <p className="truncate text-sm font-medium text-white">Administrator</p>
-                <p className="truncate text-xs text-zinc-500">Artist management</p>
-              </div>
-            )}
-          </div>
         </div>
       </aside>
 
       <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-x-hidden">
-        <header className="admin-topbar sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b border-white/[0.08] bg-[#0a0908]/85 px-4 backdrop-blur-xl sm:px-6">
-          <div>
-            <p className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">
-              AfroNile / Backstage
-            </p>
-            <p className="text-lg font-semibold text-white">{tabTitles[activeTab]}</p>
-          </div>
+        <header className="admin-topbar">
+          <p className="admin-crumb">
+            <span>Backstage</span>
+            <ChevronRight className="h-3.5 w-3.5" />
+            <strong>{tabTitles[activeTab]}</strong>
+          </p>
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            <div className="relative hidden sm:block w-56 lg:w-64">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-              <input
-                type="text"
-                placeholder={`Search ${tabTitles[activeTab].toLowerCase()}...`}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className={cn(adminInputClass, 'pl-10')}
-              />
-            </div>
+          <div className="flex items-center gap-2">
+            {activeTab !== 'overview' && activeTab !== 'live' && (
+              <div className="relative hidden sm:block w-56 lg:w-72">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                <input
+                  type="text"
+                  placeholder={`Search ${tabTitles[activeTab].toLowerCase()}…`}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className={cn(adminInputClass, 'pl-10')}
+                />
+              </div>
+            )}
 
             <AdminButton
               onClick={() => fetchStats(true)}
@@ -1218,39 +1196,26 @@ export default function AdminDashboardClient() {
               <span className="hidden md:inline">Export</span>
             </AdminButton>
 
-            <a
-              href="/live/screen"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden sm:inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-white transition hover:bg-primary/90 border border-primary/30 shadow-sm shadow-primary/10"
-            >
-              <Maximize2 className="h-4 w-4" />
-              <span className="hidden md:inline">Live Display</span>
-            </a>
-
             <AdminButton
               onClick={handleLogout}
               disabled={loggingOut}
               variant="ghost"
               title="Sign out"
-              className="px-3 text-zinc-400 hover:text-red-300"
+              className="px-3 md:hidden"
+              aria-label="Sign out"
             >
               <LogOut className="h-4 w-4" />
-              <span className="hidden lg:inline">{loggingOut ? 'Signing out...' : 'Sign out'}</span>
             </AdminButton>
           </div>
         </header>
 
-        <main className="admin-content flex-1 space-y-6 p-6">
+        <main className="admin-content flex-1 space-y-6">
           <div className="admin-mobile-nav">
             <label htmlFor="admin-section">Workspace section</label>
             <AdminSelect
               id="admin-section"
               value={activeTab}
-              onChange={(event) => {
-                setActiveTab(event.target.value as typeof activeTab);
-                setSearchQuery('');
-              }}
+              onChange={(event) => goTo(event.target.value as typeof activeTab)}
             >
               {sidebarLinks.map((link) => (
                 <option key={link.id} value={link.id}>
@@ -1261,15 +1226,11 @@ export default function AdminDashboardClient() {
           </div>
           <section className="admin-intro">
             <div>
-              <p className="admin-eyebrow">
-                {activeTab === 'overview'
-                  ? 'Your artist workspace'
-                  : 'Manage / ' + tabTitles[activeTab]}
-              </p>
-              <h1>{activeTab === 'overview' ? 'Behind the music.' : tabTitles[activeTab]}</h1>
+              <p className="admin-eyebrow">{activeTab === 'overview' ? todayLabel : 'Manage'}</p>
+              <h1>{activeTab === 'overview' ? greeting : tabTitles[activeTab]}</h1>
               <p>
                 {activeTab === 'overview'
-                  ? 'Your music, your audience, and everything that keeps the show moving.'
+                  ? 'Here is what is happening with the music, the shop and the shows.'
                   : activeTab === 'live'
                     ? 'Stay close to the room. Fan stories arrive here automatically.'
                     : 'Keep your ' +
@@ -1277,43 +1238,20 @@ export default function AdminDashboardClient() {
                       ' up to date, all in one place.'}
               </p>
             </div>
-            <a className="admin-visit" href="/" target="_blank" rel="noopener noreferrer">
-              View website <ExternalLink size={15} />
-            </a>
+            {activeTab === 'overview' && (
+              <div className="admin-intro__actions">
+                <AdminButton variant="primary" onClick={() => handleOpenEventModal(null)}>
+                  <Plus className="h-4 w-4" /> Add a show
+                </AdminButton>
+                <AdminButton onClick={() => handleOpenAlbumModal(null)}>
+                  <Disc className="h-4 w-4" /> New release
+                </AdminButton>
+                <AdminButton onClick={() => handleOpenProductModal(null)}>
+                  <Package className="h-4 w-4" /> New product
+                </AdminButton>
+              </div>
+            )}
           </section>
-          {activeTab === 'overview' && (
-            <div className="admin-shortcuts">
-              <button
-                onClick={() => {
-                  setActiveTab('live');
-                  setSearchQuery('');
-                }}
-              >
-                <HeartHandshake />
-                <span>
-                  <strong>Open Live Room</strong>
-                  <small>Stories from your audience</small>
-                </span>
-                <ChevronRight />
-              </button>
-              <button onClick={() => handleOpenEventModal(null)}>
-                <Calendar />
-                <span>
-                  <strong>Add a show</strong>
-                  <small>Bring the next date to life</small>
-                </span>
-                <Plus />
-              </button>
-              <button onClick={() => handleOpenAlbumModal(null)}>
-                <Disc />
-                <span>
-                  <strong>New release</strong>
-                  <small>Add music to your catalog</small>
-                </span>
-                <Plus />
-              </button>
-            </div>
-          )}
           {activeTab === 'live' && <LiveStoryMonitor />}
           {activeTab !== 'overview' && activeTab !== 'live' && (
             <div className="admin-mobile-search">
@@ -1332,235 +1270,141 @@ export default function AdminDashboardClient() {
           {/* Tab 1: Overview Dashboard */}
           {activeTab === 'overview' && metrics && (
             <div className="space-y-6 animate-in fade-in duration-200">
-              <div className="flex flex-col gap-3 rounded-xl border border-emerald-500/15 bg-emerald-500/[0.06] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-start gap-3">
-                  <div className="mt-1 flex h-2.5 w-2.5 items-center justify-center">
-                    <span className="absolute inline-flex h-2.5 w-2.5 animate-ping rounded-full bg-emerald-400 opacity-60" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-emerald-300">Workspace snapshot</p>
-                    <p className="mt-1 text-sm text-zinc-400">
-                      Sales, fan support, and attendance from your latest dashboard data.
-                    </p>
-                  </div>
-                </div>
-                <div className="text-sm text-zinc-500">
-                  Total revenue{' '}
-                  <span className="font-semibold text-white">
-                    {formatCents(metrics.totalRevenueCents)}
-                  </span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="admin-stats">
                 <StatCard
                   label="Total sales"
                   value={formatCents(metrics.totalSalesCents)}
-                  hint={
-                    <span>
-                      <span className="font-medium text-zinc-300">{metrics.paidOrders}</span> paid
-                      orders
-                    </span>
-                  }
+                  hint={`${metrics.paidOrders} paid orders`}
                   icon={DollarSign}
                 />
                 <StatCard
                   label="Contributions"
                   value={formatCents(metrics.totalDonationsCents)}
-                  hint={
-                    <span>
-                      <span className="font-medium text-zinc-300">
-                        {metrics.totalDonationsCount}
-                      </span>{' '}
-                      fan contributions
-                    </span>
-                  }
+                  hint={`${metrics.totalDonationsCount} from fans`}
                   icon={HeartHandshake}
-                  accentClass="text-[#f3b775]"
-                  iconBgClass="bg-[#f3b775]/10 border-[#f3b775]/20"
                 />
                 <StatCard
-                  label="Registered users"
-                  value={metrics.totalUsers}
-                  hint="Accounts created on the platform"
+                  label="Fans signed up"
+                  value={metrics.totalUsers.toLocaleString()}
+                  hint="Accounts on the site"
                   icon={Users}
-                  accentClass="text-[#e28a47]"
-                  iconBgClass="bg-[#e28a47]/10 border-[#e28a47]/20"
                 />
                 <StatCard
-                  label="Ticket scan rate"
+                  label="Ticket check-in"
                   value={`${scanRate}%`}
-                  hint={`${metrics.scannedTickets} of ${metrics.totalTickets} tickets scanned`}
+                  hint={`${metrics.scannedTickets} of ${metrics.totalTickets} scanned`}
                   icon={Ticket}
                 />
               </div>
 
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <div className="admin-overview-grid">
                 <AdminPanel
-                  title="Sales trend"
-                  description="Daily cleared payments over the last 30 days"
+                  title="Last 30 days"
+                  description="Daily cleared payments"
                   action={
-                    <span className="rounded-md border border-primary/15 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
-                      Peak {formatCents(salesChartInfo.maxVal)}
-                    </span>
+                    <div className="admin-legend">
+                      <span>
+                        <i className="admin-key" /> Sales{' '}
+                        <strong>{formatCents(salesTotal30)}</strong>
+                      </span>
+                      <span>
+                        <i className="admin-key admin-key--gold" /> Contributions{' '}
+                        <strong>{formatCents(donationsTotal30)}</strong>
+                      </span>
+                    </div>
                   }
                 >
-                  <div className="relative flex h-[220px] w-full items-center justify-center overflow-hidden rounded-lg border border-white/[0.06] bg-black/20 p-2">
-                    {timeSeries.length === 0 ? (
-                      <AdminEmptyState message="No sales data for the selected period." />
-                    ) : (
-                      <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="h-full w-full">
-                        <defs>
-                          <linearGradient id="salesAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#d95f30" stopOpacity="0.15" />
-                            <stop offset="100%" stopColor="#d95f30" stopOpacity="0.0" />
-                          </linearGradient>
-                        </defs>
-
-                        {salesChartInfo.coords.length > 0 && (
-                          <path
-                            d={`${salesChartInfo.linePath} L ${chartWidth} ${chartHeight} L 0 ${chartHeight} Z`}
-                            fill="url(#salesAreaGrad)"
-                          />
-                        )}
-
-                        <line
-                          x1="0"
-                          y1={chartHeight / 2}
-                          x2={chartWidth}
-                          y2={chartHeight / 2}
-                          stroke="rgba(255,255,255,0.03)"
-                          strokeDasharray="4 4"
-                        />
-                        <line
-                          x1="0"
-                          y1={chartHeight - 1}
-                          x2={chartWidth}
-                          y2={chartHeight - 1}
-                          stroke="rgba(255,255,255,0.05)"
-                        />
-
-                        <path
-                          d={salesChartInfo.linePath}
-                          fill="none"
-                          stroke="#d95f30"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                        />
-
-                        {salesChartInfo.coords.map(
-                          (c, i) =>
-                            (i === 0 || i === salesChartInfo.coords.length - 1 || i % 5 === 0) && (
-                              <g key={i}>
-                                <circle
-                                  cx={c.x}
-                                  cy={c.y}
-                                  r="3"
-                                  fill="#09090b"
-                                  stroke="#d95f30"
-                                  strokeWidth="1.5"
-                                />
-                                <text
-                                  x={c.x}
-                                  y={chartHeight - 8}
-                                  fill="rgba(255,255,255,0.2)"
-                                  fontSize="8"
-                                  textAnchor="middle"
-                                  fontFamily="var(--font-sans)"
-                                >
-                                  {timeSeries[i]?.date}
-                                </text>
-                              </g>
-                            ),
-                        )}
-                      </svg>
-                    )}
-                  </div>
+                  <TrendChart points={timeSeries} format={formatCents} />
                 </AdminPanel>
 
-                <AdminPanel
-                  title="Contribution trend"
-                  description="Daily fan contributions over the last 30 days"
-                  action={
-                    <span className="rounded-md border border-[#f3b775]/20 bg-[#f3b775]/10 px-2.5 py-1 text-xs font-medium text-[#f3b775]">
-                      Peak {formatCents(donationsChartInfo.maxVal)}
-                    </span>
-                  }
-                >
-                  <div className="relative flex h-[220px] w-full items-center justify-center overflow-hidden rounded-lg border border-white/[0.06] bg-black/20 p-2">
-                    {timeSeries.length === 0 ? (
-                      <AdminEmptyState message="No contribution data for the selected period." />
+                <AdminPanel title="Needs attention" description="What to look at next">
+                  <ul className="admin-todo">
+                    {nextEvent ? (
+                      <li>
+                        <button onClick={() => goTo('events')}>
+                          <Calendar />
+                          <span>
+                            <strong>{nextEvent.title}</strong>
+                            <small>
+                              {daysToNextEvent === 1 ? 'Tomorrow' : `In ${daysToNextEvent} days`}
+                              {nextEvent.venueName ? ` · ${nextEvent.venueName}` : ''}
+                            </small>
+                          </span>
+                          <ChevronRight />
+                        </button>
+                      </li>
                     ) : (
-                      <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="h-full w-full">
-                        <defs>
-                          <linearGradient id="donationsAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#f3b775" stopOpacity="0.15" />
-                            <stop offset="100%" stopColor="#f3b775" stopOpacity="0.0" />
-                          </linearGradient>
-                        </defs>
-
-                        {donationsChartInfo.coords.length > 0 && (
-                          <path
-                            d={`${donationsChartInfo.linePath} L ${chartWidth} ${chartHeight} L 0 ${chartHeight} Z`}
-                            fill="url(#donationsAreaGrad)"
-                          />
-                        )}
-
-                        <line
-                          x1="0"
-                          y1={chartHeight / 2}
-                          x2={chartWidth}
-                          y2={chartHeight / 2}
-                          stroke="rgba(255,255,255,0.03)"
-                          strokeDasharray="4 4"
-                        />
-                        <line
-                          x1="0"
-                          y1={chartHeight - 1}
-                          x2={chartWidth}
-                          y2={chartHeight - 1}
-                          stroke="rgba(255,255,255,0.05)"
-                        />
-
-                        <path
-                          d={donationsChartInfo.linePath}
-                          fill="none"
-                          stroke="#f3b775"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                        />
-
-                        {donationsChartInfo.coords.map(
-                          (c, i) =>
-                            (i === 0 ||
-                              i === donationsChartInfo.coords.length - 1 ||
-                              i % 5 === 0) && (
-                              <g key={i}>
-                                <circle
-                                  cx={c.x}
-                                  cy={c.y}
-                                  r="3"
-                                  fill="#09090b"
-                                  stroke="#f3b775"
-                                  strokeWidth="1.5"
-                                />
-                                <text
-                                  x={c.x}
-                                  y={chartHeight - 8}
-                                  fill="rgba(255,255,255,0.2)"
-                                  fontSize="8"
-                                  textAnchor="middle"
-                                  fontFamily="var(--font-sans)"
-                                >
-                                  {timeSeries[i]?.date}
-                                </text>
-                              </g>
-                            ),
-                        )}
-                      </svg>
+                      <li data-tone="warn">
+                        <button onClick={() => handleOpenEventModal(null)}>
+                          <Calendar />
+                          <span>
+                            <strong>No upcoming shows</strong>
+                            <small>The Tour page is empty. Add the next date.</small>
+                          </span>
+                          <Plus />
+                        </button>
+                      </li>
                     )}
-                  </div>
+                    {soldOutProducts.length > 0 && (
+                      <li data-tone="alert">
+                        <button onClick={() => goTo('inventory')}>
+                          <Package />
+                          <span>
+                            <strong>
+                              {soldOutProducts.length} product
+                              {soldOutProducts.length === 1 ? '' : 's'} sold out
+                            </strong>
+                            <small>{soldOutProducts.map((p) => p.title).join(', ')}</small>
+                          </span>
+                          <ChevronRight />
+                        </button>
+                      </li>
+                    )}
+                    {lowStockProducts.length > 0 && (
+                      <li data-tone="warn">
+                        <button onClick={() => goTo('inventory')}>
+                          <Package />
+                          <span>
+                            <strong>
+                              {lowStockProducts.length} product
+                              {lowStockProducts.length === 1 ? '' : 's'} running low
+                            </strong>
+                            <small>
+                              {lowStockProducts
+                                .map((p) => `${p.title} (${p.stockQuantity})`)
+                                .join(', ')}
+                            </small>
+                          </span>
+                          <ChevronRight />
+                        </button>
+                      </li>
+                    )}
+                    {pendingOrders.length > 0 && (
+                      <li data-tone="warn">
+                        <button onClick={() => goTo('orders')}>
+                          <Clock />
+                          <span>
+                            <strong>
+                              {pendingOrders.length} unpaid checkout
+                              {pendingOrders.length === 1 ? '' : 's'}
+                            </strong>
+                            <small>Started but not completed</small>
+                          </span>
+                          <ChevronRight />
+                        </button>
+                      </li>
+                    )}
+                    <li>
+                      <button onClick={() => goTo('live')}>
+                        <Radio />
+                        <span>
+                          <strong>Live Room</strong>
+                          <small>Stories and messages from the audience</small>
+                        </span>
+                        <ChevronRight />
+                      </button>
+                    </li>
+                  </ul>
                 </AdminPanel>
               </div>
 
@@ -1569,10 +1413,7 @@ export default function AdminDashboardClient() {
                   title="Recent orders"
                   description="Latest store transactions"
                   action={
-                    <button
-                      onClick={() => setActiveTab('orders')}
-                      className="flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-                    >
+                    <button onClick={() => goTo('orders')} className="admin-more">
                       View all
                       <ChevronRight className="h-4 w-4" />
                     </button>
@@ -1614,10 +1455,7 @@ export default function AdminDashboardClient() {
                   title="Recent contributions"
                   description="Latest fan support payments"
                   action={
-                    <button
-                      onClick={() => setActiveTab('donations')}
-                      className="flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-                    >
+                    <button onClick={() => goTo('donations')} className="admin-more">
                       View all
                       <ChevronRight className="h-4 w-4" />
                     </button>
@@ -1683,7 +1521,23 @@ export default function AdminDashboardClient() {
           )}
 
           {activeTab !== 'overview' && activeTab !== 'live' && (
-            <AdminFilterBar title={tabTitles[activeTab]}>
+            <AdminFilterBar
+              subtitle="Showing"
+              title={`${
+                (
+                  {
+                    orders: filteredOrders.length,
+                    donations: filteredDonations.length,
+                    albums: filteredAlbums.length,
+                    songs: filteredSongs.length,
+                    inventory: filteredInventory.length,
+                    tickets: filteredTickets.length,
+                    events: filteredEvents.length,
+                    news: filteredNews.length,
+                  } as Record<string, number>
+                )[activeTab]
+              } ${tabTitles[activeTab].toLowerCase()}`}
+            >
               {activeTab !== 'inventory' &&
                 activeTab !== 'tickets' &&
                 activeTab !== 'albums' &&

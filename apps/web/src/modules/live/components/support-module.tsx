@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { Sparkles, CreditCard } from 'lucide-react';
-import { loadStripe } from '@stripe/stripe-js';
+import { loadStripe } from '@stripe/stripe-js/pure';
 import { Elements } from '@stripe/react-stripe-js';
 import { SUPPORT_TIERS } from '../constants';
 import { StripePaymentForm } from '@/modules/commerce/components/stripe-payment-form';

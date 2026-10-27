@@ -15,7 +15,7 @@ const SECURITY_HEADERS = {
     "frame-src 'self' https://js.stripe.com https://checkout.stripe.com https://hooks.stripe.com https://www.youtube-nocookie.com https://www.youtube.com; " +
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
     "font-src 'self' https://fonts.gstatic.com; " +
-    "img-src 'self' data: blob: https://*.stripe.com https://images.unsplash.com; " +
+    "img-src 'self' data: blob: https://*.stripe.com https://images.unsplash.com https://i.ytimg.com; " +
     "media-src 'self'; " +
     "object-src 'none'; " +
     (process.env.NODE_ENV === 'production' ? 'upgrade-insecure-requests;' : ''),

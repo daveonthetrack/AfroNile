@@ -3,7 +3,6 @@ import { EditorialHeader } from '@/components/shared/editorial-header';
 import Link from 'next/link';
 
 import React from 'react';
-import { Calendar } from 'lucide-react';
 import { EventRow, TicketStatus } from '../../modules/commerce/components/event-row';
 import { useCartStore } from '../../modules/commerce/hooks/useCartStore';
 
@@ -40,7 +39,7 @@ export function TourClient({ events, ticketProducts }: TourClientProps) {
   };
 
   return (
-    <div className="tour-page space-y-16 text-left">
+    <div className="tour-page text-left">
       {/* Banner */}
       <EditorialHeader
         eyebrow="AfroNile / Live dates"
@@ -54,12 +53,13 @@ export function TourClient({ events, ticketProducts }: TourClientProps) {
       </div>
 
       {/* Shows List */}
-      <div className="space-y-6">
+      <div className="an-live__list">
         {events.length === 0 ? (
-          <div className="text-center py-20 border border-dashed border-white/5 rounded-[2.5rem] bg-zinc-950/40">
-            <Calendar className="h-8 w-8 text-zinc-700 mx-auto mb-2 animate-pulse" />
-            <p className="text-xs text-zinc-550 font-mono uppercase tracking-wider">
-              No upcoming events scheduled
+          <div className="an-empty">
+            <p className="an-empty__big">New dates soon.</p>
+            <p>
+              No shows on the calendar right now. Follow AfroNile for the next announcement — or{' '}
+              <Link href="/contact">bring the band to your stage</Link>.
             </p>
           </div>
         ) : (

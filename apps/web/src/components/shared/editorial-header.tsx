@@ -10,12 +10,19 @@ export function EditorialHeader({
   description: string;
 }) {
   return (
-    <header className="editorial-page-header">
-      <p className="chapter-label">{eyebrow}</p>
+    <header className="poster-header">
+      <div className="poster-header__meta">
+        <p className="an-kicker">
+          <span className="an-dot" /> {eyebrow}
+        </p>
+        <p className="an-kicker poster-header__mark" aria-hidden="true">
+          AfroNile ✳ አፍሮናይል
+        </p>
+      </div>
       <h1>
-        {title} <em>{accent}</em>
+        <span>{title}</span> <em>{accent}</em>
       </h1>
-      <p className="editorial-description">{description}</p>
+      <p className="poster-header__desc">{description}</p>
     </header>
   );
 }

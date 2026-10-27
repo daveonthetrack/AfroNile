@@ -4,12 +4,10 @@ import React, { useState } from 'react';
 import { X, ShoppingBag, Plus, Minus, Trash2, CreditCard, AlertCircle } from 'lucide-react';
 import { useDialog } from '@/lib/hooks/use-dialog';
 import { useCartStore } from '../hooks/useCartStore';
+import { useSession } from '@/lib/hooks/use-session';
 
-export interface CartDrawerProps {
-  userId: string;
-}
-
-export function CartDrawer({ userId }: CartDrawerProps) {
+export function CartDrawer() {
+  const userId = useSession((state) => state.user?.id ?? '');
   const { items, isOpen, setIsOpen, updateQuantity, removeItem, getCartTotal } = useCartStore();
 
   const [checkoutStatus, setCheckoutStatus] = useState<{

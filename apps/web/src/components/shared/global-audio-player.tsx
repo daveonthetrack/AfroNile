@@ -196,8 +196,8 @@ export function GlobalAudioPlayer() {
             <div className="relative h-11 w-11 flex-shrink-0 overflow-hidden rounded-xl bg-zinc-900 border border-white/10 group shadow-md">
               {currentTrack.coverImageUrl ? (
                 <Image
-                  width={640}
-                  height={640}
+                  width={88}
+                  height={88}
                   unoptimized={!currentTrack.coverImageUrl.startsWith('/')}
                   src={currentTrack.coverImageUrl}
                   alt={currentTrack.title}

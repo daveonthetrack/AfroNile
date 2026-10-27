@@ -28,6 +28,11 @@ const nextConfig = {
   output: 'standalone',
   reactStrictMode: true,
   transpilePackages: ['@repo/auth'],
+  images: {
+    // Serve modern formats and keep optimized images cached for 30 days.
+    formats: ['image/avif', 'image/webp'],
+    minimumCacheTTL: 60 * 60 * 24 * 30,
+  },
   experimental: {
     outputFileTracingRoot: path.join(process.cwd(), '../../'),
     outputFileTracingIncludes: {

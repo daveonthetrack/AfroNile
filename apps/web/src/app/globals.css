@@ -672,3 +672,71 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ── Site navigation (poster direction) ───────────────────── */
+.site-nav {
+  color: #f1e4cf;
+  border-bottom: 1px solid transparent;
+  transition:
+    background 0.35s,
+    border-color 0.35s,
+    height 0.35s;
+}
+.site-nav[data-scrolled='true'] {
+  height: 64px;
+  background: #0e0a08e6;
+  border-color: #f1e4cf1a;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.site-nav__brand span {
+  font-family: var(--font-poster), Impact, sans-serif;
+  font-size: 1.45rem;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+.site-nav__links a {
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.site-nav__drawer-link {
+  font-family: var(--font-poster), Impact, sans-serif;
+  font-size: clamp(2.6rem, 12vw, 4rem);
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+/* ── Footer ───────────────────────────────────────────────── */
+.site-footer {
+  background: #0e0a08;
+  border-top: 1px solid #f1e4cf1a;
+  color: #f1e4cf;
+}
+.footer-giant {
+  display: block;
+  overflow: hidden;
+  font-family: var(--font-poster), Impact, sans-serif;
+  font-size: clamp(80px, 22.5vw, 380px);
+  line-height: 0.8;
+  text-align: center;
+  white-space: nowrap;
+  color: transparent;
+  -webkit-text-stroke: 1px #f1e4cf33;
+  padding-top: 0.08em;
+  user-select: none;
+  transition: color 0.6s;
+}
+.footer-giant:hover {
+  color: #b8592f;
+  -webkit-text-stroke-color: #b8592f;
+}
+.site-footer .eyebrow,
+.footer-label {
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #f2b26b;
+}

@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useCartStore } from '../../modules/commerce/hooks/useCartStore';
+import { useSession } from '@/lib/hooks/use-session';
 
 export interface NavigationUser {
   name: string;
@@ -27,22 +28,28 @@ export interface NavigationUser {
   isAdmin: boolean;
 }
 
-export interface NavigationBarProps {
-  user?: NavigationUser | null;
-}
-
-export function NavigationBar({ user }: NavigationBarProps) {
+export function NavigationBar() {
   const pathname = usePathname();
+  const user: NavigationUser | null = useSession((state) => state.user);
+  const loadSession = useSession((state) => state.load);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const { setIsOpen, getItemCount } = useCartStore();
   const itemCount = getItemCount();
 
   const menuRef = useDialog(mobileMenuOpen, () => setMobileMenuOpen(false));
   useEffect(() => {
     setMobileMenuOpen(false);
-  }, [pathname]);
+    void loadSession();
+  }, [pathname, loadSession]);
   useEffect(() => {
     void useCartStore.persist.rehydrate();
+  }, []);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   if (pathname === '/live/screen' || pathname.startsWith('/admin')) {
@@ -73,17 +80,18 @@ export function NavigationBar({ user }: NavigationBarProps) {
   return (
     <header
       data-live-room={pathname === '/live' ? 'true' : undefined}
-      className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-6xl h-16 rounded-md bg-[#0f0a08]/90 border border-zinc-900 shadow-2xl px-4 sm:px-6 flex items-center justify-between transition-all duration-300 hover:border-[#d95f30]/20 select-none backdrop-blur-md"
+      data-scrolled={scrolled || (pathname !== '/' && pathname !== '/artist') ? 'true' : undefined}
+      className="site-nav fixed top-0 inset-x-0 z-50 h-[72px] px-4 sm:px-8 flex items-center justify-between select-none"
     >
       {/* Brand Logo */}
       <div className="flex items-center">
         <Link
           href="/"
-          className="flex items-center gap-2 text-white font-serif font-black tracking-[0.2em] text-sm md:text-base hover:opacity-90 transition-opacity"
+          className="site-nav__brand flex items-center gap-2.5 text-white hover:opacity-90 transition-opacity"
         >
           <Image
-            width={640}
-            height={640}
+            width={48}
+            height={48}
             src="/Logo_transparent.png"
             alt="AfroNile Logo"
             className="h-6 w-6 object-contain"
@@ -93,7 +101,7 @@ export function NavigationBar({ user }: NavigationBarProps) {
       </div>
 
       {/* Desktop Navigation Links */}
-      <nav className="hidden lg:flex items-center gap-4 text-xs font-semibold uppercase tracking-wider">
+      <nav className="site-nav__links hidden lg:flex items-center gap-7">
         {navLinks.map((link) => {
           const isActive =
             pathname === link.href || (link.href !== '/' && pathname?.startsWith(link.href));
@@ -103,14 +111,12 @@ export function NavigationBar({ user }: NavigationBarProps) {
               href={link.href}
               aria-current={isActive ? 'page' : undefined}
               className={cn(
-                'relative py-1 transition-all duration-300 hover:text-white',
-                isActive ? 'text-white' : 'text-zinc-400',
+                'relative py-1 transition-colors duration-300 hover:text-white',
+                isActive ? 'text-white' : 'text-[#f1e4cf]/70',
               )}
             >
               <span>{link.label}</span>
-              {isActive && (
-                <span className="absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-primary shadow-[0_0_8px_rgba(217,95,48,0.8)]" />
-              )}
+              {isActive && <span className="absolute -bottom-1 left-0 right-0 h-px bg-[#f2b26b]" />}
             </Link>
           );
         })}
@@ -299,7 +305,7 @@ export function NavigationBar({ user }: NavigationBarProps) {
           aria-label="Navigation"
           tabIndex={-1}
           onClick={(e) => e.stopPropagation()}
-          className="absolute top-20 left-0 right-0 rounded-3xl border border-[#3a241b] bg-[#17100d] p-4 shadow-2xl flex flex-col gap-3 animate-in slide-in-from-top-4 duration-300 z-50 max-h-[calc(100vh-8rem)] overflow-y-auto scrollbar-none"
+          className="site-nav__drawer fixed inset-0 bg-[#0e0a08] px-6 pt-5 pb-10 flex flex-col gap-1 z-50 overflow-y-auto scrollbar-none"
         >
           <button
             className="self-end p-3"
@@ -317,8 +323,8 @@ export function NavigationBar({ user }: NavigationBarProps) {
                 href={link.href}
                 onClick={() => setMobileMenuOpen(false)}
                 className={cn(
-                  'px-4 py-2.5 rounded-2xl text-xs font-semibold uppercase tracking-wider transition-colors',
-                  isActive ? 'bg-white/5 text-white' : 'text-zinc-400 hover:bg-white/5',
+                  'site-nav__drawer-link py-1 transition-colors',
+                  isActive ? 'text-[#f2b26b]' : 'text-[#f1e4cf] hover:text-[#f2b26b]',
                 )}
               >
                 {link.label}

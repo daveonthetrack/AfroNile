@@ -3,6 +3,7 @@ import { AdminProductSchema } from '@/lib/validation';
 import { z } from 'zod';
 import { prisma } from '@repo/database';
 import { verifyAdminFromCookies } from '@/lib/auth';
+import { revalidatePublicPages } from '@/lib/revalidate-public';
 
 export async function POST(req: NextRequest) {
   try {
@@ -32,6 +33,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    revalidatePublicPages();
     return NextResponse.json({ success: true, product }, { status: 201 });
   } catch (error) {
     console.error('Failed to create product:', error);
@@ -73,6 +75,7 @@ export async function PUT(req: NextRequest) {
       },
     });
 
+    revalidatePublicPages();
     return NextResponse.json({ success: true, product });
   } catch (error) {
     console.error('Failed to update product:', error);
@@ -110,6 +113,7 @@ export async function DELETE(req: NextRequest) {
       where: { id },
     });
 
+    revalidatePublicPages();
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Failed to delete product:', error);
