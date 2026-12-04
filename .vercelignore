@@ -1,0 +1,8 @@
+# Keep local secrets and scratch folders out of Vercel uploads.
+.env
+.env.*
+!.env.example
+apps/web/.env
+apps/web/.env.*
+_design_backup_*/
+.pnpm-store/
