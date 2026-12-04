@@ -15,14 +15,16 @@ const links = [
 ];
 export function SiteFooter() {
   const pathname = usePathname();
-  if (pathname.startsWith('/admin') || pathname === '/live/screen') return null;
+  // The live room is a focused, single-task screen: no footer.
+  if (pathname.startsWith('/admin') || pathname === '/live' || pathname === '/live/screen')
+    return null;
   return (
     <footer className="site-footer" data-live-room={pathname === '/live' ? 'true' : undefined}>
       <div className="site-container grid gap-12 pt-16 pb-12 md:grid-cols-[2fr_1fr_1fr]">
         <div>
           <Link href="/" className="footer-brand" aria-label="AfroNile home">
             AfroNile{' '}
-            <span lang="am" className="text-[var(--text-3)]">
+            <span lang="am" className="block text-[0.35em] font-light text-[var(--text-3)]">
               አፍሮናይል
             </span>
           </Link>
@@ -52,7 +54,7 @@ export function SiteFooter() {
           <Link href="/live">Support AfroNile</Link>
         </div>
       </div>
-      <div className="site-container flex flex-wrap justify-between gap-5 border-t border-[var(--line)] py-6 text-xs text-[var(--text-3)]">
+      <div className="site-container flex flex-wrap justify-between gap-5 py-6 text-xs text-[var(--text-3)]">
         <p>© {new Date().getUTCFullYear()} AfroNile</p>
         <nav aria-label="Policies" className="flex flex-wrap gap-5">
           <Link href="/privacy">Privacy</Link>

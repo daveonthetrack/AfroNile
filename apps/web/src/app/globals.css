@@ -3,60 +3,81 @@
 @tailwind utilities;
 
 /* ─────────────────────────────────────────────────────────────
-   AfroNile — clean, minimal design system.
-   Colour: espresso ink, terracotta clay, sun-baked peach, warm sand.
-   Type: Inter for text, Inter Tight for headings, Noto Sans Ethiopic for Ge'ez.
+   AfroNile palette — "Nile at dusk".
+   Warm espresso neutrals (from the hero photo), one terracotta accent for
+   actions (always with cream text, 4.5:1), and sun-peach for highlights on
+   dark (11:1). Ethiopian-gold warmth, no cool greys.
+   Legacy token names (--clay, --sun, --sand…) are kept so every stylesheet
+   picks the palette up.
    ───────────────────────────────────────────────────────────── */
 @layer base {
   :root {
-    --background: 20 27% 5%; /* espresso ink #0e0a08 */
-    --foreground: 37 54% 88%; /* warm sand #f1e4cf */
+    --background: 24 24% 4%; /* espresso ink #0d0a08 */
+    --foreground: 36 50% 93%; /* warm cream #f6efe5 */
 
-    --card: 22 22% 8%;
-    --card-foreground: 37 54% 88%;
+    --card: 22 18% 9%;
+    --card-foreground: 36 50% 93%;
 
-    --popover: 22 22% 8%;
-    --popover-foreground: 37 54% 88%;
+    --popover: 22 18% 9%;
+    --popover-foreground: 36 50% 93%;
 
-    --primary: 19 59% 45%; /* terracotta #b8592f */
-    --primary-foreground: 37 54% 94%;
+    --primary: 17 60% 44%; /* terracotta #b5532d */
+    --primary-foreground: 36 72% 95%;
 
-    --secondary: 22 18% 11%;
-    --secondary-foreground: 37 54% 88%;
+    --secondary: 22 17% 12%;
+    --secondary-foreground: 36 50% 93%;
 
-    --muted: 22 16% 11%;
-    --muted-foreground: 30 14% 64%;
+    --muted: 22 17% 12%;
+    --muted-foreground: 31 16% 64%;
 
-    --accent: 32 84% 68%; /* sun-baked peach #f2b26b */
-    --accent-foreground: 20 27% 5%;
+    --accent: 32 79% 71%; /* sun-peach #f0b978 */
+    --accent-foreground: 24 24% 4%;
 
-    --destructive: 0 72% 58%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive: 6 78% 60%;
+    --destructive-foreground: 36 72% 95%;
 
-    --border: 28 16% 15%;
-    --input: 28 16% 15%;
-    --ring: 32 84% 68%;
+    --border: 26 15% 15%;
+    --input: 22 17% 12%;
+    --ring: 32 79% 71%;
 
-    --radius: 0.875rem;
+    --radius: 1.5rem;
 
-    /* Named tokens used by the site stylesheet */
-    --ink: #0e0a08;
-    --surface: #15100d;
-    --surface-2: #1c1612;
-    --clay: #b8592f;
-    --clay-hover: #c96a3e;
-    --sun: #f2b26b;
-    --sand: #f1e4cf;
-    --text-2: #b9ab9a;
-    --text-3: #8a7d70;
-    --line: #f1e4cf14;
-    --line-strong: #f1e4cf26;
-    --r-sm: 10px;
-    --r-md: 16px;
-    --r-lg: 24px;
-    --heading: var(--font-display), var(--font-ethiopic), var(--font-sans), system-ui, sans-serif;
+    /* Accent roles */
+    --brand: #b5532d; /* terracotta: buttons, selected states, key tiles */
+    --brand-hover: #a84c28;
+    --on-brand: #fbf4ea; /* cream text on terracotta */
+    --highlight: #f0b978; /* sun-peach: highlighted words, icons, links on dark */
+    --highlight-soft: #f0b9781f;
+
+    /* Warm neutrals */
+    --ink: #0d0a08; /* page */
+    --surface: #1a1512; /* filled cards */
+    --surface-2: #241d18; /* hover / pills */
+    --hero: #120e0b; /* dark hero cards */
+    --hero-2: #1c1612;
+    --text-2: #b3a594;
+    --text-3: #8a7c6f;
+    --line: #f6efe512;
+    --line-strong: #f6efe524;
+
+    /* Meaning colours — rare, never decorative */
+    --win: #6cbf84;
+    --loss: #e5604a;
+    --warn: #f0b978;
+
+    /* Legacy names */
+    --clay: var(--brand);
+    --clay-hover: var(--brand-hover);
+    --sun: var(--highlight);
+    --sand: #f6efe5;
+
+    --r-sm: 16px;
+    --r-md: 24px;
+    --r-lg: 32px;
+    --heading: var(--font-display), var(--font-ethiopic), 'Arial Narrow', system-ui, sans-serif;
     --body: var(--font-sans), var(--font-ethiopic), system-ui, sans-serif;
     --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 }
 
@@ -70,16 +91,13 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: var(--body);
-    font-feature-settings:
-      'cv11' 1,
-      'ss01' 1;
   }
   ::selection {
-    background: #b8592f55;
-    color: var(--sand);
+    background: var(--brand);
+    color: var(--on-brand);
   }
   :focus-visible {
-    outline: 2px solid var(--sun) !important;
+    outline: 2px solid var(--highlight) !important;
     outline-offset: 3px;
   }
   button,
@@ -102,13 +120,20 @@
   h3 {
     text-wrap: balance;
   }
+  em,
+  i,
+  cite {
+    font-style: normal;
+  }
 }
 
-/* Headings on public pages: modern sans, tight tracking. */
+/* Headings on public pages: tall condensed, uppercase, bold. */
 #main-content:not([data-page='admin']) :is(h1, h2, h3) {
   font-family: var(--heading);
-  font-weight: 600;
-  letter-spacing: -0.025em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+  line-height: 0.98;
 }
 #main-content:not([data-page='admin']) .font-mono {
   font-family: var(--body);
@@ -116,6 +141,24 @@
 }
 #main-content:not([data-page='admin']) .font-serif {
   font-family: var(--heading);
+}
+
+/* Two-tone heading: thin grey small word, then a huge bold word. */
+.tt {
+  display: block;
+}
+.tt__small {
+  display: block;
+  margin-bottom: 0.1em;
+  font-family: var(--heading);
+  font-size: 0.4em;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--text-2);
+}
+.tt__big {
+  display: block;
 }
 
 /* Scrollbar */
@@ -127,11 +170,11 @@
   background: hsl(var(--background));
 }
 ::-webkit-scrollbar-thumb {
-  background: #f1e4cf1f;
+  background: #f6efe51f;
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #f1e4cf33;
+  background: #f6efe533;
 }
 
 @layer utilities {
@@ -146,7 +189,7 @@
   /* Quiet surface card — used by checkout, live room and the player. */
   .glass-card {
     background: var(--surface);
-    border: 1px solid var(--line);
+    border: 0;
   }
   .glass-card-hover {
     transition:
@@ -155,7 +198,6 @@
   }
   .glass-card-hover:hover {
     background: var(--surface-2);
-    border-color: var(--line-strong);
   }
 }
 
@@ -170,13 +212,15 @@
 
 /* ── Shared primitives ───────────────────────────────────── */
 .site-container {
-  width: min(100% - 3rem, 1200px);
+  width: min(100% - 2rem, 1200px);
   margin-inline: auto;
 }
 .eyebrow {
   color: var(--text-2);
-  font-size: 0.8125rem;
-  font-weight: 500;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 .button-primary,
 .button-outline {
@@ -184,29 +228,32 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 44px;
-  padding: 0 1.25rem;
+  min-height: 48px;
+  padding: 0 1.4rem;
   border-radius: 999px;
-  font-size: 0.9rem;
-  font-weight: 500;
+  font-size: 0.9375rem;
+  font-weight: 600;
   transition:
     background 0.2s,
-    border-color 0.2s,
-    color 0.2s;
+    transform 0.25s var(--spring);
+}
+.button-primary:active,
+.button-outline:active {
+  transform: scale(0.96);
 }
 .button-primary {
-  background: var(--clay);
-  color: var(--sand);
+  background: var(--brand);
+  color: var(--on-brand);
 }
 .button-primary:hover {
-  background: var(--clay-hover);
+  background: var(--brand-hover);
 }
 .button-outline {
-  border: 1px solid var(--line-strong);
+  background: var(--surface);
   color: var(--sand);
 }
 .button-outline:hover {
-  background: #f1e4cf0d;
+  background: var(--surface-2);
 }
 .skip-link {
   position: fixed;
@@ -214,9 +261,10 @@
   left: 1rem;
   z-index: 100;
   border-radius: 999px;
-  background: var(--sand);
-  color: var(--ink);
+  background: var(--brand);
+  color: var(--on-brand);
   padding: 0.7rem 1.2rem;
+  font-weight: 600;
 }
 .skip-link:focus {
   top: 1rem;
@@ -229,12 +277,12 @@
   padding-block: 2rem;
 }
 .policy-content h1 {
-  font-size: clamp(2.25rem, 5vw, 3.25rem);
-  line-height: 1.1;
+  font-size: clamp(2.75rem, 8vw, 4.5rem);
+  line-height: 0.95;
   margin-block: 0.75rem 2rem;
 }
 .policy-content h2 {
-  font-size: 1.15rem;
+  font-size: 1.5rem;
   margin-top: 2.5rem;
   margin-bottom: 0.75rem;
 }
@@ -244,24 +292,21 @@
   margin-bottom: 1rem;
 }
 .policy-content a {
-  color: var(--sun);
+  color: var(--sand);
+  text-decoration-color: var(--highlight);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
 
-/* ── Navigation ──────────────────────────────────────────── */
+/* ── Navigation (top bar) ────────────────────────────────── */
 .site-nav {
   color: var(--sand);
-  border-bottom: 1px solid transparent;
-  transition:
-    background 0.3s,
-    border-color 0.3s;
+  transition: background 0.3s;
 }
 .site-nav[data-scrolled='true'] {
-  background: #0e0a08d9;
-  border-color: var(--line);
-  backdrop-filter: saturate(140%) blur(16px);
-  -webkit-backdrop-filter: saturate(140%) blur(16px);
+  background: #0d0a08cc;
+  backdrop-filter: saturate(160%) blur(18px);
+  -webkit-backdrop-filter: saturate(160%) blur(18px);
 }
 /* A backdrop-filter would trap the fixed full-screen drawer inside the header. */
 .site-nav[data-menu-open='true'] {
@@ -270,110 +315,212 @@
 }
 .site-nav__brand span {
   font-family: var(--heading);
-  font-size: 1.05rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-size: 1.35rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+.site-nav__links {
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface);
 }
 .site-nav__links a {
-  font-size: 0.875rem;
-  font-weight: 450;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  transition:
+    background 0.25s var(--ease),
+    color 0.2s;
+}
+.site-nav__links a[aria-current='page'] {
+  background: var(--brand);
+  color: var(--on-brand);
 }
 .site-nav__icon {
   position: relative;
   display: flex;
-  height: 36px;
-  width: 36px;
+  height: 44px;
+  width: 44px;
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  color: var(--text-2);
+  background: var(--surface);
+  color: var(--sand);
   transition:
     background 0.2s,
-    color 0.2s;
+    transform 0.25s var(--spring);
 }
 .site-nav__icon:hover {
-  background: #f1e4cf12;
-  color: var(--sand);
+  background: var(--surface-2);
+}
+.site-nav__icon:active {
+  transform: scale(0.92);
+}
+.site-nav__badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  display: flex;
+  height: 18px;
+  min-width: 18px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: 10px;
+  font-weight: 700;
 }
 .site-nav__live {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  height: 32px;
-  padding: 0 0.8rem;
+  height: 44px;
+  padding: 0 1rem;
   border-radius: 999px;
-  border: 1px solid var(--line-strong);
-  font-size: 0.8rem;
-  font-weight: 500;
+  background: var(--surface);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   color: var(--sand);
   transition: background 0.2s;
 }
 .site-nav__live:hover {
-  background: #f1e4cf0d;
+  background: var(--surface-2);
 }
 .site-nav__live i {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: #ef4444;
+  background: var(--loss);
+  box-shadow: 0 0 0 0 #ff5a3699;
+  animation: live-ping 1.6s ease-out infinite;
+}
+@keyframes live-ping {
+  0% {
+    box-shadow: 0 0 0 0 #ff5a3699;
+  }
+  100% {
+    box-shadow: 0 0 0 8px #ff5a3600;
+  }
 }
 .site-nav__signin {
   display: inline-flex;
   align-items: center;
-  height: 32px;
-  padding: 0 0.95rem;
+  height: 44px;
+  padding: 0 1.2rem;
   border-radius: 999px;
-  background: var(--sand);
-  color: var(--ink);
-  font-size: 0.8rem;
-  font-weight: 500;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: 0.875rem;
+  font-weight: 600;
   transition: background 0.2s;
 }
 .site-nav__signin:hover {
-  background: #fff;
+  background: var(--brand-hover);
 }
 .site-nav__drawer-link {
   font-family: var(--heading);
-  font-size: 2rem;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.25;
+  font-size: 3rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  line-height: 1.05;
+}
+
+/* ── Floating pill nav (mobile) ──────────────────────────── */
+.pill-nav {
+  position: fixed;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 999px;
+  background: #15171af2;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 18px 40px -12px #0d0a08;
+  transform: translateX(-50%);
+}
+.pill-nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 48px;
+  min-width: 48px;
+  justify-content: center;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  color: var(--text-2);
+  transition:
+    background 0.35s var(--spring),
+    color 0.2s,
+    padding 0.35s var(--spring);
+}
+.pill-nav a span {
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  transition: max-width 0.35s var(--spring);
+}
+.pill-nav a[aria-current='page'] {
+  padding: 0 1.1rem 0 0.95rem;
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.pill-nav a[aria-current='page'] span {
+  max-width: 80px;
+}
+.pill-nav a:active {
+  transform: scale(0.94);
+}
+@media (min-width: 1024px) {
+  .pill-nav {
+    display: none;
+  }
 }
 
 /* ── Footer ──────────────────────────────────────────────── */
 .site-footer {
   background: var(--ink);
-  border-top: 1px solid var(--line);
   color: var(--sand);
-  padding-bottom: 96px;
+  padding-bottom: 120px;
 }
 .site-footer a {
   color: var(--text-2);
   transition: color 0.2s;
 }
 .site-footer a:hover {
-  color: var(--sand);
+  color: var(--highlight);
 }
 .footer-brand {
   font-family: var(--heading);
-  font-size: 1.5rem;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
+  font-size: clamp(2.5rem, 7vw, 4.5rem);
+  font-weight: 700;
+  text-transform: uppercase;
+  line-height: 0.95;
 }
 .footer-label {
-  margin-bottom: 0.5rem;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--sand);
+  margin-bottom: 0.75rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-3);
 }
 
 @media (max-width: 767px) {
   .site-container {
-    width: calc(100% - 2.5rem);
+    width: calc(100% - 2rem);
   }
   .site-footer {
-    padding-bottom: 140px;
+    padding-bottom: 200px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

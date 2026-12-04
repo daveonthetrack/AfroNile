@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, Inter_Tight, Noto_Sans_Ethiopic, Anton, DM_Mono } from 'next/font/google';
+import { Inter, Oswald, Noto_Sans_Ethiopic, Anton, DM_Mono } from 'next/font/google';
 import './globals.css';
 import './site.css';
 import './story-room.css';
@@ -11,16 +11,16 @@ import { SiteFooter } from '../components/shared/site-footer';
 import { site } from '@/lib/site';
 import { MainContainer } from '../components/shared/main-container';
 
-// Clean, modern type: Inter for text, Inter Tight for headings, Noto Sans Ethiopic for Ge'ez.
+// Bold sport type: Oswald (tall, condensed) for display, Inter for text, Noto Sans Ethiopic for Ge'ez.
 const fontSans = Inter({
   subsets: ['latin'],
   variable: '--font-sans',
   display: 'swap',
 });
 
-const fontDisplay = Inter_Tight({
+const fontDisplay = Oswald({
   subsets: ['latin'],
-  weight: ['500', '600', '700'],
+  weight: ['300', '500', '700'],
   variable: '--font-display',
   display: 'swap',
 });
@@ -83,6 +83,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  themeColor: '#0d0a08',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

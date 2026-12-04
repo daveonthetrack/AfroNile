@@ -12,9 +12,8 @@ export default function ContactPage() {
     <div className="contact-page">
       <EditorialHeader
         eyebrow="Bookings / Press / Collaborations"
-        title="Your stage."
-        accent="Our soul."
-        description="Bring AfroNile’s blend of Ethiopian heritage, Afrobeat, funk, soul and jazz to your next event."
+        title="Book"
+        accent="The band"
       />
       <div className="contact-grid">
         <div className="contact-photo">

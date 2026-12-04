@@ -240,7 +240,7 @@ export function CartDrawer() {
               {userId ? (
                 <button
                   onClick={handleCheckout}
-                  className="w-full h-11 bg-primary hover:bg-primary/95 text-white rounded-lg font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-primary/10 transition active:scale-95"
+                  className="w-full h-11 bg-primary hover:bg-primary/95 text-black rounded-lg font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-95"
                 >
                   <CreditCard className="h-4 w-4" />
                   <span>Continue to checkout</span>

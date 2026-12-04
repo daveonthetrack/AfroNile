@@ -42,9 +42,8 @@ export function TourClient({ events, ticketProducts }: TourClientProps) {
     <div className="tour-page">
       <EditorialHeader
         eyebrow="AfroNile / Live dates"
-        title="Made for"
-        accent="the moment."
-        description="The room. The rhythm. All of us together. Find your next AfroNile show."
+        title="Live"
+        accent="Dates"
       />
       <div className="an-events">
         {events.length === 0 ? (
@@ -89,7 +88,10 @@ export function TourClient({ events, ticketProducts }: TourClientProps) {
       <div className="an-cta an-cta--compact">
         <div>
           <p className="an-eyebrow">Booking</p>
-          <h2>Bring AfroNile to your city.</h2>
+          <h2 className="tt">
+            <span className="tt__small">Bring AfroNile to</span>
+            <span className="tt__big">Your city</span>
+          </h2>
         </div>
         <Link className="an-btn an-btn--light" href="/contact">
           Booking inquiries

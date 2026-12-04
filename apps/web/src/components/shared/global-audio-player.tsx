@@ -145,13 +145,13 @@ export function GlobalAudioPlayer() {
   return (
     <div
       data-idle={!currentTrack}
-      className="artist-player fixed bottom-6 left-1/2 -translate-x-1/2 z-50 h-20 max-w-5xl w-[calc(100%-2rem)] rounded-full glass-card shadow-[0_20px_50px_rgba(0,0,0,0.6)] px-3 sm:px-6 flex items-center justify-between transition-all duration-300 hover:border-white/10 select-none"
+      className="artist-player fixed bottom-[88px] lg:bottom-6 left-1/2 -translate-x-1/2 z-50 h-[72px] max-w-5xl w-[calc(100%-2rem)] rounded-full glass-card shadow-[0_20px_50px_rgba(0,0,0,0.6)] px-3 sm:px-6 flex items-center justify-between transition-all duration-300 select-none"
     >
       {queueOpen && (
         <div
           role="region"
           aria-label="Play queue"
-          className="absolute bottom-24 left-0 right-0 max-h-72 overflow-y-auto rounded-xl border border-white/15 bg-[#18110e] p-5 shadow-xl"
+          className="absolute bottom-24 left-0 right-0 max-h-72 overflow-y-auto rounded-[28px] bg-[#1c1612] p-5 shadow-xl"
         >
           <div className="flex justify-between">
             <h2>Up next</h2>
@@ -252,7 +252,7 @@ export function GlobalAudioPlayer() {
             onClick={togglePlay}
             disabled={!currentTrack}
             aria-label={isPlaying ? 'Pause track' : 'Play track'}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-black hover:scale-105 active:scale-95 disabled:opacity-20 disabled:hover:scale-100 disabled:cursor-not-allowed transition-all shadow-md"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-[#b5532d] text-[#fbf4ea] hover:scale-105 active:scale-95 disabled:opacity-20 disabled:hover:scale-100 disabled:cursor-not-allowed transition-all shadow-md"
           >
             {isPlaying ? (
               <Pause className="h-4 w-4 fill-current" />

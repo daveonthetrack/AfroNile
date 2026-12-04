@@ -18,7 +18,27 @@ const config: Config = {
     },
     extend: {
       colors: {
-        zinc: { 450: '#aba29a', 550: '#b3a79b', 650: '#a79a8c', 850: '#29211c' },
+        // Warm espresso greys, so every zinc-* class matches the AfroNile palette.
+        zinc: {
+          50: '#faf6f0',
+          100: '#f3ece2',
+          200: '#e6dccf',
+          250: '#dccfbf',
+          300: '#d3c6b6',
+          400: '#b3a594',
+          450: '#a39584',
+          500: '#8a7c6f',
+          550: '#7d7064',
+          600: '#625649',
+          650: '#554a3f',
+          700: '#3d342c',
+          800: '#262019',
+          850: '#1f1914',
+          900: '#1a1512',
+          950: '#120e0b',
+        },
+        black: '#0d0a08',
+        white: '#fdf8f1',
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',

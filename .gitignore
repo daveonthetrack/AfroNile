@@ -45,3 +45,4 @@ apps/web/public/uploads/*
 
 # Local package cache
 .pnpm-store/
+_design_backup_*/

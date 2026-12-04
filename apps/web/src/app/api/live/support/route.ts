@@ -38,7 +38,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const clientIp = req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for') || '127.0.0.1';
+  const clientIp =
+    req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for') || '127.0.0.1';
   let userId: string | null = null;
 
   try {
@@ -60,10 +61,13 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const parseResult = TippingSchema.safeParse(body);
     if (!parseResult.success) {
-      return NextResponse.json({
-        error: 'INVALID_SUPPORT_PAYLOAD',
-        message: parseResult.error.issues[0]?.message || 'Invalid parameters.'
-      }, { status: 400 });
+      return NextResponse.json(
+        {
+          error: 'INVALID_SUPPORT_PAYLOAD',
+          message: parseResult.error.issues[0]?.message || 'Invalid parameters.',
+        },
+        { status: 400 },
+      );
     }
 
     const { amountCents, eventId, email, phone, comment } = parseResult.data;
@@ -88,10 +92,8 @@ export async function POST(req: NextRequest) {
     const paymentIntent = await stripe.paymentIntents.create({
       amount: amountCents,
       currency: 'usd',
-      automatic_payment_methods: {
-        enabled: true,
-        allow_redirects: 'never',
-      },
+      // Matches the live room's Elements (cards, Apple Pay, Google Pay).
+      payment_method_types: ['card'],
       receipt_email: email.trim(),
       metadata: {
         contributionId: contribution.id,
@@ -104,8 +106,11 @@ export async function POST(req: NextRequest) {
         where: { id: contribution.id },
       });
       return NextResponse.json(
-        { error: 'PAYMENT_PORTAL_UNAVAILABLE', message: 'Unable to initialize support payment session.' },
-        { status: 500 }
+        {
+          error: 'PAYMENT_PORTAL_UNAVAILABLE',
+          message: 'Unable to initialize support payment session.',
+        },
+        { status: 500 },
       );
     }
 
@@ -124,14 +129,13 @@ export async function POST(req: NextRequest) {
         clientSecret: paymentIntent.client_secret,
         stripePaymentIntentId: paymentIntent.id,
       },
-      { status: 201 }
+      { status: 201 },
     );
 
     if (invalidSession) {
       response.cookies.delete('token');
     }
     return response;
-
   } catch (error: unknown) {
     const errorMessage = error instanceof Error ? error.message : '';
     await AuditService.record({

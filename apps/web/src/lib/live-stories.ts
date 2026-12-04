@@ -7,7 +7,8 @@ export const publishedStoryWhere = {
   AND: [
     { comment: { not: null } },
     { comment: { not: '' } },
-    { OR: [{ amountCents: 0 }, { stripeSessionId: { not: null } }] },
+    // Only stories whose gift Stripe has confirmed (set by the webhook).
+    { stripeSessionId: { not: null } },
   ],
 } satisfies Prisma.SupportContributionWhereInput;
 

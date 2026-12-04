@@ -59,9 +59,8 @@ export function MusicClient({ artistName, albums }: MusicClientProps) {
     <div className="music-page">
       <EditorialHeader
         eyebrow="The AfroNile discography"
-        title="Find your"
-        accent="frequency."
-        description="African Root, reimagined. Explore the records and let the music take you somewhere."
+        title="Our"
+        accent="Music"
       />
 
       {albums.length > 1 && (

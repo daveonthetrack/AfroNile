@@ -1,21 +1,23 @@
+/**
+ * Two-tone page heading: a thin grey small word above a huge bold word.
+ * `eyebrow` is kept for compatibility but no longer rendered — the small word does that job.
+ */
 export function EditorialHeader({
-  eyebrow,
   title,
   accent,
-  description,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   accent: string;
-  description: string;
+  /** No longer rendered: headers stay to a single heading. */
+  description?: string;
 }) {
   return (
-    <header className="page-header">
-      <p className="an-eyebrow">{eyebrow}</p>
-      <h1>
-        {title} <span>{accent}</span>
+    <header className="page-header rise-in">
+      <h1 className="tt">
+        <span className="tt__small">{title}</span>
+        <span className="tt__big">{accent}</span>
       </h1>
-      <p className="page-header__desc">{description}</p>
     </header>
   );
 }

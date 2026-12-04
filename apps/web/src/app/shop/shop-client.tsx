@@ -66,9 +66,8 @@ export function ShopClient({ products }: ShopClientProps) {
     <div className="shop-page">
       <EditorialHeader
         eyebrow="Objects from our world"
-        title="Keep a"
-        accent="little soul."
-        description="Official AfroNile merchandise and physical releases. Something to wear. Something to put on repeat."
+        title="Official"
+        accent="Merch"
       />
 
       <div className="product-grid">

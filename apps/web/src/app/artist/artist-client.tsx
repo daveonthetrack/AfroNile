@@ -169,12 +169,6 @@ export function ArtistClient({ artist }: ArtistClientProps) {
             <br />
             <span>One frequency.</span>
           </h1>
-          <p className="an-hero__lede">
-            {artist.bio
-              ?.split(/\n\s*\n/)[0]
-              ?.replace(/^(.{0,200})(\s.*)?$/s, (_, head, rest) => (rest ? `${head}…` : head)) ||
-              'Ethiopian musical heritage and modern production meet in the music of Selamino and Dave On The Track.'}
-          </p>
           {socialEntries.length > 0 && (
             <div className="an-hero__actions">
               {socialEntries.map(([key, url]) => (

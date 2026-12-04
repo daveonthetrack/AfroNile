@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Calendar, MapPin, AlertCircle } from 'lucide-react';
+import { AlertCircle, ArrowRight } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 
 export type TicketStatus = 'AVAILABLE' | 'LOW_STOCK' | 'SOLD_OUT' | 'NOT_ON_SALE';
@@ -18,6 +18,21 @@ export interface EventRowProps {
   onBuyTickets?: (eventId: string) => void;
 }
 
+/** Pull a short city label out of a free-text address ("…, Washington, DC" → "Washington"). */
+function cityFrom(address: string) {
+  const parts = address
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length >= 3) return parts[parts.length - 2];
+  if (parts.length === 2) return parts[0].replace(/^\d+\s+/, '');
+  return parts[0] ?? '';
+}
+
+/**
+ * Ticket card: terracotta top half (AfroNile @ venue), cut-out notches and a dashed
+ * tear line, then a dark stub with date, time, price and the one action.
+ */
 export function EventRow({
   id,
   title,
@@ -36,63 +51,91 @@ export function EventRow({
   const month = parsedDate
     .toLocaleString('en-US', { month: 'short', timeZone: 'UTC' })
     .toUpperCase();
+  const weekday = parsedDate
+    .toLocaleString('en-US', { weekday: 'short', timeZone: 'UTC' })
+    .toUpperCase();
   const year = parsedDate.getUTCFullYear();
   const time = parsedDate.toLocaleTimeString('en-US', {
-    hour: '2-digit',
+    hour: 'numeric',
     minute: '2-digit',
     hour12: true,
     timeZone: 'UTC',
   });
   const formattedPrice =
     priceCents === null
-      ? 'To be announced'
+      ? 'TBA'
       : (priceCents / 100).toLocaleString('en-US', {
           style: 'currency',
           currency: 'USD',
+          maximumFractionDigits: priceCents % 100 === 0 ? 0 : 2,
         });
 
   const isDisabled = ticketStatus === 'SOLD_OUT' || ticketStatus === 'NOT_ON_SALE';
+  const city = cityFrom(venueAddress) || venueName;
 
   return (
-    <article className="event-row">
-      <div className="event-row__date" aria-hidden="true">
-        <span>{month}</span>
-        <strong>{day}</strong>
-      </div>
-
-      <div className="event-row__body">
-        <h3>{title}</h3>
-        <p className="event-row__meta">
+    <article className="ticket" aria-label={`${title} — ${month} ${Number(day)}, ${year}`}>
+      <div className="ticket__top">
+        <div className="ticket__row">
           <span>
-            <MapPin className="h-3.5 w-3.5" />
-            {venueName}, {venueAddress}
+            {weekday} · {month} {Number(day)}
           </span>
-          <span>
-            <Calendar className="h-3.5 w-3.5" />
-            {month.charAt(0) + month.slice(1).toLowerCase()} {Number(day)}, {year} · {time} UTC
-          </span>
-        </p>
-      </div>
-
-      <div className="event-row__action">
-        <div className="event-row__price">
-          <span>{formattedPrice}</span>
           {ticketStatus === 'LOW_STOCK' && (
-            <em>
+            <span className="ticket__flag ticket__flag--warn">
               <AlertCircle className="h-3 w-3" /> {stockLeft ?? 0} left
-            </em>
+            </span>
           )}
+          {ticketStatus === 'SOLD_OUT' && (
+            <span className="ticket__flag ticket__flag--off">Sold out</span>
+          )}
+          {ticketStatus === 'AVAILABLE' && <span className="ticket__flag">On sale</span>}
+        </div>
+
+        <div className="ticket__match">
+          <div className="ticket__side">
+            <strong>AfroNile</strong>
+            <small>Live band</small>
+          </div>
+          <span className="ticket__vs" aria-hidden="true">
+            @
+          </span>
+          <div className="ticket__side ticket__side--right">
+            <strong>{city}</strong>
+            <small>{venueName}</small>
+          </div>
+        </div>
+
+        <h3 className="ticket__title">{title}</h3>
+      </div>
+
+      <div className="ticket__tear" aria-hidden="true" />
+
+      <div className="ticket__stub">
+        <div className="ticket__field">
+          <span>Date</span>
+          <strong>
+            {month} {day}
+          </strong>
+        </div>
+        <div className="ticket__field">
+          <span>Doors (UTC)</span>
+          <strong>{time}</strong>
+        </div>
+        <div className="ticket__field">
+          <span>Price</span>
+          <strong>{formattedPrice}</strong>
         </div>
         <button
           type="button"
           onClick={() => onBuyTickets?.(id)}
           disabled={isDisabled}
-          className={cn('an-btn an-btn--sm', isDisabled ? 'an-btn--muted' : 'an-btn--primary')}
+          className={cn('an-btn an-btn--block', isDisabled ? 'an-btn--muted' : 'an-btn--primary')}
         >
           {ticketStatus === 'AVAILABLE' && 'Get tickets'}
           {ticketStatus === 'LOW_STOCK' && 'Get tickets'}
           {ticketStatus === 'SOLD_OUT' && 'Sold out'}
-          {ticketStatus === 'NOT_ON_SALE' && 'Not on sale'}
+          {ticketStatus === 'NOT_ON_SALE' && 'Not on sale yet'}
+          {!isDisabled && <ArrowRight className="h-4 w-4" />}
         </button>
       </div>
     </article>

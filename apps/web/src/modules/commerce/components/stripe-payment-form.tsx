@@ -105,7 +105,7 @@ export function StripePaymentForm({
       <button
         type="submit"
         disabled={!stripe || !elements || processing}
-        className="w-full rounded-full bg-primary px-5 py-3 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+        className="w-full rounded-full bg-primary px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#fbf4ea] transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {processing ? 'Processing payment…' : submitLabel}
       </button>

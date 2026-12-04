@@ -230,7 +230,7 @@ export default function TicketVerificationPage() {
                       </div>
                       <button
                         onClick={startScanner}
-                        className="h-10 px-6 rounded-full bg-primary hover:bg-primary/95 text-white font-bold text-[10px] uppercase tracking-wider transition active:scale-95 shadow-md shadow-primary/20"
+                        className="h-10 px-6 rounded-full bg-primary hover:bg-primary/95 text-black font-bold text-[10px] uppercase tracking-wider transition active:scale-95"
                       >
                         Activate Camera
                       </button>
@@ -265,7 +265,7 @@ export default function TicketVerificationPage() {
                     <button
                       onClick={() => handleVerify(qrHash)}
                       disabled={verifying || !qrHash}
-                      className="absolute right-2 top-2 h-8 w-8 rounded-lg bg-primary text-white flex items-center justify-center hover:bg-primary/90 disabled:bg-zinc-900 disabled:text-zinc-600 disabled:cursor-not-allowed transition"
+                      className="absolute right-2 top-2 h-8 w-8 rounded-full bg-primary text-black flex items-center justify-center hover:bg-primary/90 disabled:bg-zinc-900 disabled:text-zinc-600 disabled:cursor-not-allowed transition"
                     >
                       <ArrowRight className="h-4 w-4" />
                     </button>
@@ -276,7 +276,7 @@ export default function TicketVerificationPage() {
                   <button
                     onClick={() => handleVerify(qrHash)}
                     disabled={verifying || !qrHash}
-                    className="flex-1 h-11 bg-primary hover:bg-primary/95 text-[10px] font-bold uppercase tracking-wider text-white rounded-full flex items-center justify-center gap-1.5 shadow-lg shadow-primary/10 transition active:scale-95 disabled:scale-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="flex-1 h-11 bg-primary hover:bg-primary/95 text-[10px] font-bold uppercase tracking-wider text-black rounded-full flex items-center justify-center gap-1.5 transition active:scale-95 disabled:scale-100 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {verifying ? 'Verifying...' : 'Submit Hash'}
                   </button>

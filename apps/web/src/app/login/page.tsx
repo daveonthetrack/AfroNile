@@ -133,7 +133,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full h-11 bg-primary hover:bg-primary/95 text-white rounded-lg font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-primary/10 transition active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full h-11 bg-primary hover:bg-primary/95 text-black rounded-lg font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? (
               <div className="h-5 w-5 border-2 border-white/35 border-t-white rounded-full animate-spin" />

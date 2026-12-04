@@ -6,12 +6,11 @@ import { BackingStatusCheck } from './backing-status-check';
 export const revalidate = 0;
 
 interface MemoryPageProps {
-  params: {
-    id: string;
-  };
+  params: { id: string };
+  searchParams: { redirect_status?: string };
 }
 
-export default async function ConcertMemoryPage({ params }: MemoryPageProps) {
+export default async function ConcertMemoryPage({ params, searchParams }: MemoryPageProps) {
   const contribution = await prisma.supportContribution.findUnique({
     where: { id: params.id },
   });
@@ -20,13 +19,18 @@ export default async function ConcertMemoryPage({ params }: MemoryPageProps) {
     notFound();
   }
 
-  const isPaid = contribution.stripeSessionId !== null;
-
-  const initialStatus = isPaid ? 'PAID' : 'PENDING';
+  const initialStatus =
+    contribution.stripeSessionId !== null
+      ? 'PAID'
+      : searchParams.redirect_status === 'failed'
+        ? 'FAILED'
+        : 'PENDING';
 
   return (
-    <div className="min-h-screen bg-black flex items-center justify-center">
-      <BackingStatusCheck contributionId={contribution.id} initialStatus={initialStatus} />
-    </div>
+    <BackingStatusCheck
+      contributionId={contribution.id}
+      initialStatus={initialStatus}
+      story={contribution.comment || ''}
+    />
   );
 }

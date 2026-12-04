@@ -20,9 +20,8 @@ export default async function NewsPage() {
       <div className="news-page">
         <EditorialHeader
           eyebrow="The AfroNile journal"
-          title="Notes from"
-          accent="our world."
-          description="New releases, live moments and the stories in between."
+          title="Band"
+          accent="News"
         />
         <div className="an-empty an-empty--center">
           <Newspaper className="h-8 w-8" />
@@ -54,9 +53,8 @@ export default async function NewsPage() {
     <div className="news-page">
       <EditorialHeader
         eyebrow="The AfroNile journal"
-        title="Notes from"
-        accent="our world."
-        description="New releases, live moments and the stories in between."
+        title="Band"
+        accent="News"
       />
 
       <div className="news-grid">
