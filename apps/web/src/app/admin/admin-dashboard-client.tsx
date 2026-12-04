@@ -89,6 +89,7 @@ interface RecentDonation {
   amountCents: number;
   comment: string;
   eventTitle: string;
+  hidden: boolean;
   createdAt: string;
 }
 
@@ -472,6 +473,25 @@ export default function AdminDashboardClient() {
     const matchesDate = isWithinDateRange(o.createdAt);
     return matchesSearch && matchesStatus && matchesDate;
   });
+
+  // Take a paid story off the live screen, or put it back. Updates the row
+  // straight away and rolls back if the server refuses.
+  const setStoryHidden = async (id: string, hidden: boolean) => {
+    setRecentDonations((rows) => rows.map((row) => (row.id === id ? { ...row, hidden } : row)));
+    try {
+      const res = await fetch('/api/admin/stories', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, hidden }),
+      });
+      if (!res.ok) throw new Error('Request failed');
+    } catch {
+      setRecentDonations((rows) =>
+        rows.map((row) => (row.id === id ? { ...row, hidden: !hidden } : row)),
+      );
+      alert('That story could not be updated. Please try again.');
+    }
+  };
 
   const filteredDonations = recentDonations.filter((d) => {
     const matchesSearch =
@@ -964,7 +984,7 @@ export default function AdminDashboardClient() {
     },
     {
       id: 'donations',
-      label: 'Contributions',
+      label: 'Paid stories',
       icon: HeartHandshake,
       count: filteredDonations.length,
       group: 'Money',
@@ -1018,7 +1038,7 @@ export default function AdminDashboardClient() {
     overview: 'Overview',
     live: 'Live Room',
     orders: 'Orders',
-    donations: 'Contributions',
+    donations: 'Paid stories',
     albums: 'Albums',
     songs: 'Songs',
     inventory: 'Products',
@@ -1226,17 +1246,8 @@ export default function AdminDashboardClient() {
           </div>
           <section className="admin-intro">
             <div>
-              <p className="admin-eyebrow">{activeTab === 'overview' ? todayLabel : 'Manage'}</p>
+              {activeTab === 'overview' && <p className="admin-eyebrow">{todayLabel}</p>}
               <h1>{activeTab === 'overview' ? greeting : tabTitles[activeTab]}</h1>
-              <p>
-                {activeTab === 'overview'
-                  ? 'Here is what is happening with the music, the shop and the shows.'
-                  : activeTab === 'live'
-                    ? 'Stay close to the room. Fan stories arrive here automatically.'
-                    : 'Keep your ' +
-                      tabTitles[activeTab].toLowerCase() +
-                      ' up to date, all in one place.'}
-              </p>
             </div>
             {activeTab === 'overview' && (
               <div className="admin-intro__actions">
@@ -1278,9 +1289,9 @@ export default function AdminDashboardClient() {
                   icon={DollarSign}
                 />
                 <StatCard
-                  label="Contributions"
+                  label="Paid stories"
                   value={formatCents(metrics.totalDonationsCents)}
-                  hint={`${metrics.totalDonationsCount} from fans`}
+                  hint={`${metrics.totalDonationsCount} sent from the room`}
                   icon={HeartHandshake}
                 />
                 <StatCard
@@ -1308,7 +1319,7 @@ export default function AdminDashboardClient() {
                         <strong>{formatCents(salesTotal30)}</strong>
                       </span>
                       <span>
-                        <i className="admin-key admin-key--gold" /> Contributions{' '}
+                        <i className="admin-key admin-key--gold" /> Stories{' '}
                         <strong>{formatCents(donationsTotal30)}</strong>
                       </span>
                     </div>
@@ -1452,7 +1463,7 @@ export default function AdminDashboardClient() {
                 </AdminPanel>
 
                 <AdminPanel
-                  title="Recent contributions"
+                  title="Recent stories"
                   description="Latest fan support payments"
                   action={
                     <button onClick={() => goTo('donations')} className="admin-more">
@@ -1462,7 +1473,7 @@ export default function AdminDashboardClient() {
                   }
                 >
                   {filteredDonations.length === 0 ? (
-                    <AdminEmptyState message="No recent contributions match your filters." />
+                    <AdminEmptyState message="No recent stories match your filters." />
                   ) : (
                     <div className="max-h-[280px] divide-y divide-white/[0.06] overflow-y-auto">
                       {filteredDonations.slice(0, 5).map((donation) => (
@@ -1522,7 +1533,6 @@ export default function AdminDashboardClient() {
 
           {activeTab !== 'overview' && activeTab !== 'live' && (
             <AdminFilterBar
-              subtitle="Showing"
               title={`${
                 (
                   {
@@ -1655,10 +1665,7 @@ export default function AdminDashboardClient() {
                     <tbody className="divide-y divide-zinc-800 text-xs text-zinc-300">
                       {filteredOrders.length === 0 ? (
                         <tr>
-                          <td
-                            colSpan={6}
-                            className="px-6 py-12 text-center text-zinc-500 italic font-mono"
-                          >
+                          <td colSpan={6} className="px-6 py-12 text-center text-zinc-500">
                             No orders found matching filters.
                           </td>
                         </tr>
@@ -1724,22 +1731,21 @@ export default function AdminDashboardClient() {
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className={adminTableHeadClass}>
-                        <th className="px-6 py-4">Contribution ID</th>
-                        <th className="px-6 py-4">Fan Email</th>
-                        <th className="px-6 py-4">Associated Event</th>
-                        <th className="px-6 py-4">Auditing Comment</th>
+                        <th className="px-6 py-4">Story</th>
+                        <th className="px-6 py-4">From</th>
+                        <th className="px-6 py-4">Show</th>
                         <th className="px-6 py-4">Date</th>
-                        <th className="px-6 py-4 text-right">Amount</th>
+                        <th className="px-6 py-4 text-right">Gift</th>
+                        <th className="px-6 py-4 text-right">On screen</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-800 text-xs text-zinc-300">
                       {filteredDonations.length === 0 ? (
                         <tr>
-                          <td
-                            colSpan={6}
-                            className="px-6 py-12 text-center text-zinc-500 italic font-mono"
-                          >
-                            No matching contributions found.
+                          <td colSpan={6} className="px-6 py-12 text-center text-zinc-500">
+                            {searchQuery || dateRange !== 'all'
+                              ? 'No stories match this search.'
+                              : 'No paid stories yet. They appear here once a fan sends one from the live room.'}
                           </td>
                         </tr>
                       ) : (
@@ -1756,21 +1762,39 @@ export default function AdminDashboardClient() {
                               }
                               className={adminTableRowClass}
                             >
-                              <td className="px-6 py-4 font-mono text-[10px] text-zinc-500">
-                                {donation.id.slice(0, 18)}...
+                              <td className="max-w-[320px] px-6 py-4 text-sm text-white">
+                                <span className="line-clamp-2">
+                                  {donation.comment
+                                    ? `“${donation.comment}”`
+                                    : 'Gift without a story'}
+                                </span>
                               </td>
-                              <td className="px-6 py-4 font-semibold text-white">
-                                {donation.email}
-                              </td>
+                              <td className="px-6 py-4 text-zinc-400">{donation.email}</td>
                               <td className="px-6 py-4 text-zinc-400">{donation.eventTitle}</td>
-                              <td className="px-6 py-4 text-zinc-400 max-w-[220px] truncate">
-                                {donation.comment || '-'}
-                              </td>
                               <td className="px-6 py-4 text-zinc-500">
                                 {new Date(donation.createdAt).toLocaleDateString()}
                               </td>
-                              <td className="px-6 py-4 text-right font-bold text-violet-400 tabular-nums">
+                              <td className="px-6 py-4 text-right font-semibold text-white tabular-nums">
                                 {formatCents(donation.amountCents)}
+                              </td>
+                              <td className="px-6 py-4 text-right">
+                                <button
+                                  type="button"
+                                  onClick={(event) => {
+                                    // The row opens the details panel; this button shouldn't.
+                                    event.stopPropagation();
+                                    void setStoryHidden(donation.id, !donation.hidden);
+                                  }}
+                                  aria-label={`${donation.hidden ? 'Show' : 'Hide'} this story on the screen`}
+                                  className={cn(
+                                    'rounded-full px-3 py-1 text-xs font-medium transition',
+                                    donation.hidden
+                                      ? 'bg-zinc-800 text-zinc-300 hover:text-white'
+                                      : 'text-zinc-400 hover:bg-zinc-800 hover:text-white',
+                                  )}
+                                >
+                                  {donation.hidden ? 'Hidden · Show' : 'Hide'}
+                                </button>
                               </td>
                             </tr>
                           ))
@@ -1809,34 +1833,36 @@ export default function AdminDashboardClient() {
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className={adminTableHeadClass}>
-                        <th className="px-6 py-4">SKU Code</th>
-                        <th className="px-6 py-4">Title</th>
+                        <th className="px-6 py-4">Product</th>
                         <th className="px-6 py-4">Type</th>
                         <th className="px-6 py-4 text-right">Price</th>
-                        <th className="px-6 py-4 text-right">Stock Level</th>
-                        <th className="px-6 py-4 text-center">Controls</th>
+                        <th className="px-6 py-4 text-right">In stock</th>
+                        <th className="px-6 py-4 text-center">
+                          <span className="sr-only">Actions</span>
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-800 text-xs text-zinc-300">
                       {filteredInventory.length === 0 ? (
                         <tr>
-                          <td
-                            colSpan={6}
-                            className="px-6 py-12 text-center text-zinc-500 italic font-mono"
-                          >
-                            No products in inventory list.
+                          <td colSpan={5} className="px-6 py-12 text-center text-zinc-500">
+                            No products yet.
                           </td>
                         </tr>
                       ) : (
                         filteredInventory.map((product) => {
-                          const isLowStock = product.stockQuantity < 10;
+                          // Digital items are stocked with a huge number; show them as unlimited.
+                          const isUnlimited = product.stockQuantity >= 99999;
+                          const isLowStock = !isUnlimited && product.stockQuantity < 10;
                           return (
                             <tr key={product.id} className={adminTableRowClass}>
-                              <td className="px-6 py-4 font-mono text-[10px] text-zinc-500">
-                                {product.sku}
-                              </td>
-                              <td className="px-6 py-4 font-semibold text-white">
-                                {product.title}
+                              <td className="px-6 py-4">
+                                <span className="block font-semibold text-white">
+                                  {product.title}
+                                </span>
+                                <span className="mt-0.5 block font-mono text-[10px] text-zinc-500">
+                                  {product.sku}
+                                </span>
                               </td>
                               <td className="px-6 py-4 text-zinc-400">
                                 {getProductTypeLabel(product.type)}
@@ -1847,13 +1873,17 @@ export default function AdminDashboardClient() {
                               <td className="px-6 py-4 text-right">
                                 <span
                                   className={cn(
-                                    'font-mono font-bold tabular-nums px-1.5 py-0.5 rounded text-[10px]',
+                                    'tabular-nums px-1.5 py-0.5 rounded',
                                     isLowStock
                                       ? 'bg-red-500/10 text-red-400 border border-red-500/20'
                                       : 'text-zinc-400',
                                   )}
                                 >
-                                  {product.stockQuantity} units
+                                  {isUnlimited
+                                    ? 'Unlimited'
+                                    : isLowStock
+                                      ? `${product.stockQuantity} left`
+                                      : product.stockQuantity}
                                 </span>
                               </td>
                               <td className="px-6 py-4">
@@ -1896,16 +1926,13 @@ export default function AdminDashboardClient() {
                         <th className="px-6 py-4">Holder Email</th>
                         <th className="px-6 py-4">QR Hash</th>
                         <th className="px-6 py-4 text-center">Scan Status</th>
-                        <th className="px-6 py-4 text-center">Gate Controls</th>
+                        <th className="px-6 py-4 text-center">Check-in</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-800 text-xs text-zinc-300">
                       {filteredTickets.length === 0 ? (
                         <tr>
-                          <td
-                            colSpan={6}
-                            className="px-6 py-12 text-center text-zinc-500 italic font-mono"
-                          >
+                          <td colSpan={6} className="px-6 py-12 text-center text-zinc-500">
                             No tickets in database registry.
                           </td>
                         </tr>
@@ -1997,16 +2024,15 @@ export default function AdminDashboardClient() {
                         <th className="px-6 py-4">Release</th>
                         <th className="px-6 py-4 text-right">Price</th>
                         <th className="px-6 py-4 text-right">Tracks</th>
-                        <th className="px-6 py-4 text-center">Controls</th>
+                        <th className="px-6 py-4 text-center">
+                          <span className="sr-only">Actions</span>
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-800 text-xs text-zinc-300">
                       {filteredAlbums.length === 0 ? (
                         <tr>
-                          <td
-                            colSpan={6}
-                            className="px-6 py-12 text-center text-zinc-500 italic font-mono"
-                          >
+                          <td colSpan={6} className="px-6 py-12 text-center text-zinc-500">
                             No albums found.
                           </td>
                         </tr>
@@ -2082,18 +2108,16 @@ export default function AdminDashboardClient() {
                         <th className="px-6 py-4">#</th>
                         <th className="px-6 py-4">Title</th>
                         <th className="px-6 py-4">Album</th>
-                        <th className="px-6 py-4">Audio Path</th>
                         <th className="px-6 py-4 text-right">Duration</th>
-                        <th className="px-6 py-4 text-center">Controls</th>
+                        <th className="px-6 py-4 text-center">
+                          <span className="sr-only">Actions</span>
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-800 text-xs text-zinc-300">
                       {filteredSongs.length === 0 ? (
                         <tr>
-                          <td
-                            colSpan={6}
-                            className="px-6 py-12 text-center text-zinc-500 italic font-mono"
-                          >
+                          <td colSpan={5} className="px-6 py-12 text-center text-zinc-500">
                             {albums.length === 0
                               ? 'Create an album before adding songs.'
                               : 'No songs found.'}
@@ -2107,9 +2131,6 @@ export default function AdminDashboardClient() {
                             </td>
                             <td className="px-6 py-4 font-semibold text-white">{song.title}</td>
                             <td className="px-6 py-4 text-zinc-400">{song.albumTitle}</td>
-                            <td className="px-6 py-4 font-mono text-[10px] text-zinc-500 max-w-[220px] truncate">
-                              {song.audioUrl}
-                            </td>
                             <td className="px-6 py-4 text-right tabular-nums text-zinc-400">
                               {formatDuration(song.durationSeconds)}
                             </td>
@@ -2149,16 +2170,15 @@ export default function AdminDashboardClient() {
                         <th className="px-6 py-4">Event Title</th>
                         <th className="px-6 py-4">Venue</th>
                         <th className="px-6 py-4">Location</th>
-                        <th className="px-6 py-4 text-center">Controls</th>
+                        <th className="px-6 py-4 text-center">
+                          <span className="sr-only">Actions</span>
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-800 text-xs text-zinc-300">
                       {filteredEvents.length === 0 ? (
                         <tr>
-                          <td
-                            colSpan={5}
-                            className="px-6 py-12 text-center text-zinc-500 italic font-mono"
-                          >
+                          <td colSpan={5} className="px-6 py-12 text-center text-zinc-500">
                             No tour events scheduled.
                           </td>
                         </tr>
@@ -2207,16 +2227,15 @@ export default function AdminDashboardClient() {
                         <th className="px-6 py-4">Title</th>
                         <th className="px-6 py-4">Slug Identifier</th>
                         <th className="px-6 py-4 text-center">Type</th>
-                        <th className="px-6 py-4 text-center">Controls</th>
+                        <th className="px-6 py-4 text-center">
+                          <span className="sr-only">Actions</span>
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-800 text-xs text-zinc-300">
                       {filteredNews.length === 0 ? (
                         <tr>
-                          <td
-                            colSpan={5}
-                            className="px-6 py-12 text-center text-zinc-500 italic font-mono"
-                          >
+                          <td colSpan={5} className="px-6 py-12 text-center text-zinc-500">
                             No news articles found.
                           </td>
                         </tr>

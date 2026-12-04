@@ -9,6 +9,8 @@ export const publishedStoryWhere = {
     { comment: { not: '' } },
     // Only stories whose gift Stripe has confirmed (set by the webhook).
     { stripeSessionId: { not: null } },
+    // Admins can take a story off the screen without deleting the payment record.
+    { hiddenAt: null },
   ],
 } satisfies Prisma.SupportContributionWhereInput;
 

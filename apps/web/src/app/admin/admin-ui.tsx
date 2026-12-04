@@ -228,27 +228,18 @@ export function AdminTableShell({ children }: { children: React.ReactNode }) {
 
 export function AdminFilterBar({
   title,
-  subtitle,
   children,
 }: {
   title: string;
+  /** @deprecated The toolbar no longer shows a label above the count. */
   subtitle?: string;
   children?: React.ReactNode;
 }) {
+  // A quiet row, not a card: the count on the left, filters and the main action on the right.
   return (
-    <div
-      className={cn(
-        adminSurfaceClass,
-        'flex flex-col gap-4 p-4 md:flex-row md:items-center md:justify-between',
-      )}
-    >
-      <div>
-        <p className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">
-          {subtitle ?? 'Manage'}
-        </p>
-        <h2 className="text-lg font-semibold text-white">{title}</h2>
-      </div>
-      {children ? <div className="flex flex-wrap items-center gap-3">{children}</div> : null}
+    <div className="admin-toolbar">
+      <p className="admin-toolbar__count">{title}</p>
+      {children ? <div className="admin-toolbar__actions">{children}</div> : null}
     </div>
   );
 }
@@ -277,7 +268,7 @@ export function TrendChart({
   const [hover, setHover] = React.useState<number | null>(null);
 
   if (points.length === 0) {
-    return <AdminEmptyState message="No sales or contributions in the last 30 days." />;
+    return <AdminEmptyState message="No sales or stories in the last 30 days." />;
   }
 
   const width = 640;
@@ -295,7 +286,7 @@ export function TrendChart({
 
   return (
     <div className="admin-chart" onMouseLeave={() => setHover(null)}>
-      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Daily sales and contributions">
+      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Daily sales and stories">
         <defs>
           <linearGradient id="adminSalesFill" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--admin-clay)" stopOpacity="0.22" />
@@ -381,7 +372,7 @@ export function TrendChart({
             <i className="admin-key" /> Sales {format(active.sales)}
           </span>
           <span>
-            <i className="admin-key admin-key--gold" /> Contributions {format(active.donations)}
+            <i className="admin-key admin-key--gold" /> Stories {format(active.donations)}
           </span>
         </div>
       )}
