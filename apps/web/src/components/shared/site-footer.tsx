@@ -18,50 +18,41 @@ export function SiteFooter() {
   if (pathname.startsWith('/admin') || pathname === '/live/screen') return null;
   return (
     <footer className="site-footer" data-live-room={pathname === '/live' ? 'true' : undefined}>
-      <div className="site-container grid gap-10 py-14 md:grid-cols-[2fr_1fr_1fr]">
+      <div className="site-container grid gap-12 pt-16 pb-12 md:grid-cols-[2fr_1fr_1fr]">
         <div>
-          <p className="font-[family-name:var(--font-display)] text-3xl leading-tight">
-            African Root.
-            <br />
-            <em className="text-[#f2b26b]">A global groove.</em>
-          </p>
-          <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
-            Made with soul in the DMV — Ethiopian heritage, Afrobeat, funk, soul and jazz.
+          <Link href="/" className="footer-brand" aria-label="AfroNile home">
+            AfroNile{' '}
+            <span lang="am" className="text-[var(--text-3)]">
+              አፍሮናይል
+            </span>
+          </Link>
+          <p className="mt-4 max-w-xs text-sm leading-relaxed text-[var(--text-2)]">
+            African Root. A global groove. Ethiopian heritage, Afrobeat, funk, soul and jazz — made
+            in the DMV.
           </p>
         </div>
-        <nav aria-label="Footer navigation" className="grid content-start gap-2 text-sm">
-          <p className="footer-label mb-2">Explore</p>
+        <nav aria-label="Footer navigation" className="grid content-start gap-2.5 text-sm">
+          <p className="footer-label">Explore</p>
           {links.map(([label, href]) => (
             <Link key={href} href={href}>
               {label}
             </Link>
           ))}
         </nav>
-        <div className="space-y-3 text-sm">
-          <p className="eyebrow">Stay connected</p>
-          <a className="block break-all" href={`mailto:${site.email}`}>
+        <div className="grid content-start gap-2.5 text-sm">
+          <p className="footer-label">Stay connected</p>
+          <a className="break-all" href={`mailto:${site.email}`}>
             {site.email}
           </a>
           {SOCIAL_LINKS.map((link) => (
-            <a
-              className="block"
-              key={link.name}
-              href={link.href}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {link.name} ↗
+            <a key={link.name} href={link.href} target="_blank" rel="noopener noreferrer">
+              {link.name}
             </a>
           ))}
-          <Link className="block" href="/live">
-            Support AfroNile ↗
-          </Link>
+          <Link href="/live">Support AfroNile</Link>
         </div>
       </div>
-      <Link href="/" className="footer-giant" aria-label="AfroNile home">
-        AFRONILE
-      </Link>
-      <div className="site-container flex flex-wrap justify-between gap-5 border-t border-white/10 py-6 text-xs text-muted-foreground">
+      <div className="site-container flex flex-wrap justify-between gap-5 border-t border-[var(--line)] py-6 text-xs text-[var(--text-3)]">
         <p>© {new Date().getUTCFullYear()} AfroNile</p>
         <nav aria-label="Policies" className="flex flex-wrap gap-5">
           <Link href="/privacy">Privacy</Link>

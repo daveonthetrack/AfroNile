@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Play, Pause, Plus, Disc } from 'lucide-react';
+import { Play, Pause, Plus, Disc, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { EventRow, TicketStatus } from '../modules/commerce/components/event-row';
 import { cn } from '../lib/utils';
 import { useAudioStore, Track } from '../modules/audio/hooks/useAudioStore';
@@ -160,11 +160,9 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
     }
 
     return (
-      <div className="flex flex-col items-center justify-center gap-2 p-8 text-zinc-500">
-        <Disc className="h-12 w-12 stroke-[1] text-zinc-400" />
-        <span className="font-mono text-[9px] tracking-widest text-zinc-500">
-          AFRONILE EDITIONS
-        </span>
+      <div className="product-card__empty">
+        <Disc className="h-10 w-10 stroke-[1.25]" />
+        <span>AfroNile editions</span>
       </div>
     );
   };
@@ -177,7 +175,7 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
 
   return (
     <div className="an-home">
-      {/* ── Hero: the poster ─────────────────────────────── */}
+      {/* ── Hero ─────────────────────────────────────────── */}
       <section className="an-hero" aria-labelledby="hero-heading">
         <Image
           src="/Hero.jpg"
@@ -188,28 +186,27 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
           className="an-hero__photo"
         />
         <div className="an-hero__shade" aria-hidden="true" />
-        <p className="an-hero__geez" aria-hidden="true">
-          አፍሮናይል
-        </p>
 
-        <div className="an-hero__top an-wrap">
-          <p className="an-kicker">
-            <span className="an-dot" /> New album — <em>The New Wave</em> — out now
-          </p>
-          <p className="an-kicker an-hide-sm">Washington, DC · Addis Ababa</p>
-        </div>
-
-        <div className="an-hero__body an-wrap">
-          <p className="an-hero__lede">
+        <div className="an-wrap an-hero__body">
+          <Link href="/music" className="an-pill">
+            <span className="an-pill__dot" aria-hidden="true" />
+            New album · <strong>The New Wave</strong>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+          <h1 id="hero-heading">
             Ethiopian roots.
             <br />
-            <em>A global groove.</em>
+            <span>A global groove.</span>
+          </h1>
+          <p className="an-hero__lede">
+            AfroNile is Selamino and Dave On The Track — Ethiopian heritage played through Afrobeat,
+            funk, soul and jazz.
           </p>
           <div className="an-hero__actions">
             {featuredAlbum && (
               <button
                 type="button"
-                className="an-btn an-btn--solid"
+                className="an-btn an-btn--primary"
                 onClick={() => handleAlbumPlayToggle(featuredAlbum)}
               >
                 {featuredIsPlaying ? (
@@ -220,60 +217,42 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
                 {featuredIsPlaying ? 'Pause' : 'Play the album'}
               </button>
             )}
-            <Link className="an-btn an-btn--ghost" href="/tour">
+            <Link className="an-btn an-btn--secondary" href="/tour">
               Live dates
             </Link>
           </div>
         </div>
-
-        <h1 id="hero-heading" className="an-hero__wordmark">
-          <span className="sr-only">AfroNile — African Root. Global grooves.</span>
-          <span aria-hidden="true">AFRONILE</span>
-        </h1>
       </section>
 
-      {/* ── 01 Listen ───────────────────────────────────── */}
-      <section id="discography" className="an-section an-listen">
+      {/* ── Listen ──────────────────────────────────────── */}
+      <section id="discography" className="an-section">
         <div className="an-wrap">
           <header className="an-head">
-            <span className="an-index">01</span>
             <div>
-              <p className="an-kicker">Listen</p>
-              <h2>
-                A sound of <em>our own.</em>
-              </h2>
+              <p className="an-eyebrow">Listen</p>
+              <h2>A sound of our own.</h2>
             </div>
             <p className="an-head__aside">
               {trackCount} tracks · Ethiopian heritage, played through Afrobeat, funk and soul.
             </p>
           </header>
 
-          <div className="an-listen__grid">
+          <div className="an-listen">
             {featuredAlbum && (
-              <div className={cn('an-record', featuredIsPlaying && 'is-playing')}>
-                <div className="an-record__disc" aria-hidden="true">
-                  <Image
-                    width={240}
-                    height={240}
-                    sizes="200px"
-                    unoptimized={!featuredAlbum.coverImageUrl.startsWith('/')}
-                    src={featuredAlbum.coverImageUrl}
-                    alt=""
-                  />
-                </div>
-                <div className="an-record__sleeve">
+              <div className="an-album">
+                <div className="an-album__cover">
                   <Image
                     width={720}
                     height={720}
-                    sizes="(max-width: 1023px) 90vw, 560px"
+                    sizes="(max-width: 1023px) 90vw, 480px"
                     unoptimized={!featuredAlbum.coverImageUrl.startsWith('/')}
                     src={featuredAlbum.coverImageUrl}
                     alt={`${featuredAlbum.title} album cover`}
                   />
                 </div>
-                <div className="an-record__meta">
+                <div className="an-album__meta">
                   <div>
-                    <p className="an-kicker">Featured release</p>
+                    <p className="an-eyebrow">Featured release</p>
                     <h3>{featuredAlbum.title}</h3>
                   </div>
                   <button
@@ -312,19 +291,15 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
                               <i />
                             </span>
                           ) : (
-                            song.trackNumber.toString().padStart(2, '0')
+                            <>
+                              <span className="an-track__n">{song.trackNumber}</span>
+                              <Play className="an-track__hover h-3.5 w-3.5 fill-current" />
+                            </>
                           )}
                         </span>
                         <span className="an-track__title">{song.title}</span>
                         <span className="an-track__time">
                           {formatDuration(song.durationSeconds)}
-                        </span>
-                        <span className="an-track__icon" aria-hidden="true">
-                          {isSongPlaying ? (
-                            <Pause className="h-3.5 w-3.5 fill-current" />
-                          ) : (
-                            <Play className="h-3.5 w-3.5 fill-current" />
-                          )}
                         </span>
                       </button>
                     </li>
@@ -336,16 +311,13 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
         </div>
       </section>
 
-      {/* ── 02 Watch ────────────────────────────────────── */}
-      <section id="watch" className="an-section an-watch">
+      {/* ── Watch ───────────────────────────────────────── */}
+      <section id="watch" className="an-section an-section--tint">
         <div className="an-wrap">
           <header className="an-head">
-            <span className="an-index">02</span>
             <div>
-              <p className="an-kicker">Watch</p>
-              <h2>
-                Sound you <em>can feel.</em>
-              </h2>
+              <p className="an-eyebrow">Watch</p>
+              <h2>Sound you can feel.</h2>
             </div>
             <a
               className="an-link"
@@ -353,7 +325,7 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
               target="_blank"
               rel="noopener noreferrer"
             >
-              Watch on YouTube ↗
+              Watch on YouTube <ArrowUpRight className="h-4 w-4" />
             </a>
           </header>
           <div className="an-screen">
@@ -380,39 +352,33 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
                   unoptimized
                   sizes="100vw"
                 />
-                <span className="an-play">
+                <span className="an-play an-play--lg">
                   <Play className="h-6 w-6 fill-current ml-1" />
                 </span>
               </button>
             )}
           </div>
-          <div className="an-caption">
-            <span>Now showing — Ayy Fikir ft. Dibekulu</span>
-            <span>Official music video</span>
-          </div>
+          <p className="an-caption">Ayy Fikir ft. Dibekulu — official music video</p>
         </div>
       </section>
 
-      {/* ── 03 Live ─────────────────────────────────────── */}
-      <section id="live" className="an-section an-live">
+      {/* ── Live ────────────────────────────────────────── */}
+      <section id="live" className="an-section">
         <div className="an-wrap">
           <header className="an-head">
-            <span className="an-index">03</span>
             <div>
-              <p className="an-kicker">On stage</p>
-              <h2>
-                Meet us <em>there.</em>
-              </h2>
+              <p className="an-eyebrow">On stage</p>
+              <h2>Meet us there.</h2>
             </div>
             <Link className="an-link" href="/tour">
-              All live dates ↗
+              All live dates <ArrowRight className="h-4 w-4" />
             </Link>
           </header>
 
-          <div className="an-live__list">
+          <div className="an-events">
             {events.length === 0 && (
               <div className="an-empty">
-                <p className="an-empty__big">New dates soon.</p>
+                <p className="an-empty__title">New dates soon.</p>
                 <p>
                   Follow AfroNile for the next announcement — or{' '}
                   <a href={`mailto:${site.email}?subject=AfroNile%20booking%20inquiry`}>
@@ -453,20 +419,29 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
         </div>
       </section>
 
-      {/* ── 04 The duo ──────────────────────────────────── */}
-      <section className="an-section an-duo">
+      {/* ── The duo ─────────────────────────────────────── */}
+      <section className="an-section an-section--tint">
         <div className="an-wrap">
           <header className="an-head">
-            <span className="an-index">04</span>
             <div>
-              <p className="an-kicker">The duo</p>
-              <h2>
-                Two stories. <em>One frequency.</em>
-              </h2>
+              <p className="an-eyebrow">The duo</p>
+              <h2>Two stories. One frequency.</h2>
             </div>
+            <Link className="an-link" href="/artist">
+              Read the story <ArrowRight className="h-4 w-4" />
+            </Link>
           </header>
 
-          <div className="an-duo__grid">
+          <div className="an-duo">
+            <div className="an-duo__text">
+              <p className="an-duo__quote">
+                “Where the Nile meets the groove — heritage handed down, rhythm pushed forward.”
+              </p>
+              <p>
+                {artist.bio?.split(/\n\s*\n/)[0] ||
+                  'Selamino and Dave On The Track bring Ethiopian musical heritage and modern production into the same room. AfroNile is where their stories meet.'}
+              </p>
+            </div>
             <figure className="an-portrait">
               <Image
                 src="/selamino-biography.jpg"
@@ -479,19 +454,7 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
                 <span>Guitar · Composition</span>
               </figcaption>
             </figure>
-            <div className="an-duo__text">
-              <p className="an-duo__quote">
-                “Where the Nile meets the groove — heritage handed down, rhythm pushed forward.”
-              </p>
-              <p>
-                {artist.bio?.split(/\n\s*\n/)[0] ||
-                  'Selamino and Dave On The Track bring Ethiopian musical heritage and modern production into the same room. AfroNile is where their stories meet.'}
-              </p>
-              <Link className="an-btn an-btn--ghost" href="/artist">
-                Read the story ↗
-              </Link>
-            </div>
-            <figure className="an-portrait an-portrait--offset">
+            <figure className="an-portrait">
               <Image
                 src="/dave-on-the-track-biography.jpg"
                 alt="Dave On The Track, AfroNile producer"
@@ -507,31 +470,28 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
         </div>
       </section>
 
-      {/* ── 05 Merch ────────────────────────────────────── */}
-      <section className="an-section an-merch">
+      {/* ── Merch ───────────────────────────────────────── */}
+      <section className="an-section">
         <div className="an-wrap">
           <header className="an-head">
-            <span className="an-index">05</span>
             <div>
-              <p className="an-kicker">Official merch</p>
-              <h2>
-                For the <em>collection.</em>
-              </h2>
+              <p className="an-eyebrow">Official merch</p>
+              <h2>For the collection.</h2>
             </div>
             <Link className="an-link" href="/shop">
-              Visit the shop ↗
+              Visit the shop <ArrowRight className="h-4 w-4" />
             </Link>
           </header>
 
-          <div className="an-merch__grid">
+          <div className="product-grid">
             {merchItems.length === 0 ? (
               <div className="an-empty">No merch listed yet.</div>
             ) : (
               merchItems.map((item) => (
-                <article key={item.id} className="an-product">
+                <article key={item.id} className="product-card">
                   <button
                     type="button"
-                    className="an-product__stage"
+                    className="product-card__stage"
                     aria-label={`View ${item.title}`}
                     onClick={() => setSelectedProduct(item)}
                   >
@@ -541,16 +501,16 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
                     )}
                     {item.stockQuantity === 0 && <span className="an-tag">Sold out</span>}
                   </button>
-                  <div className="an-product__info">
+                  <div className="product-card__info">
                     <div>
                       <h3>{item.title}</h3>
-                      <span className="an-product__price">{formatPrice(item.priceCents)}</span>
+                      <span className="product-card__price">{formatPrice(item.priceCents)}</span>
                     </div>
                     <button
                       type="button"
                       onClick={(event) => handleAddMerchToCart(item, event)}
                       disabled={item.stockQuantity === 0}
-                      className="an-btn an-btn--solid an-btn--sm"
+                      className="an-btn an-btn--primary an-btn--sm"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Add to bag
@@ -564,21 +524,20 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
       </section>
 
       {/* ── Booking ─────────────────────────────────────── */}
-      <section className="an-booking">
+      <section className="an-section an-section--flush">
         <div className="an-wrap">
-          <p className="an-kicker">Festivals · Venues · Private events</p>
-          <a
-            className="an-booking__cta"
-            href={`mailto:${site.email}?subject=AfroNile%20booking%20inquiry`}
-          >
-            <span>Book</span>
-            <span>
-              AfroNile <i>↗</i>
-            </span>
-          </a>
-          <div className="an-booking__foot">
-            <span>{site.email}</span>
-            <span>Bring the groove to your stage.</span>
+          <div className="an-cta">
+            <div>
+              <p className="an-eyebrow">Festivals · Venues · Private events</p>
+              <h2>Bring AfroNile to your stage.</h2>
+              <p className="an-cta__sub">{site.email}</p>
+            </div>
+            <a
+              className="an-btn an-btn--light"
+              href={`mailto:${site.email}?subject=AfroNile%20booking%20inquiry`}
+            >
+              Book the band <ArrowUpRight className="h-4 w-4" />
+            </a>
           </div>
         </div>
       </section>

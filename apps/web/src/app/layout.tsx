@@ -1,8 +1,7 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, Abyssinica_SIL, Anton, DM_Mono } from 'next/font/google';
+import { Inter, Inter_Tight, Noto_Sans_Ethiopic, Anton, DM_Mono } from 'next/font/google';
 import './globals.css';
-import './artist-design.css';
-import './editorial-pages.css';
+import './site.css';
 import './story-room.css';
 import './admin-workspace.css';
 import { NavigationBar } from '../components/shared/navigation-bar';
@@ -12,16 +11,34 @@ import { SiteFooter } from '../components/shared/site-footer';
 import { site } from '@/lib/site';
 import { MainContainer } from '../components/shared/main-container';
 
+// Clean, modern type: Inter for text, Inter Tight for headings, Noto Sans Ethiopic for Ge'ez.
 const fontSans = Inter({
   subsets: ['latin'],
   variable: '--font-sans',
+  display: 'swap',
 });
 
+const fontDisplay = Inter_Tight({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-display',
+  display: 'swap',
+});
+
+const fontEthiopic = Noto_Sans_Ethiopic({
+  subsets: ['ethiopic'],
+  weight: ['400', '600'],
+  variable: '--font-ethiopic',
+  display: 'swap',
+});
+
+// Only the admin workspace still uses these; not preloaded so public pages stay light.
 const fontPoster = Anton({
   subsets: ['latin'],
   weight: '400',
   variable: '--font-poster',
   display: 'swap',
+  preload: false,
 });
 
 const fontMono = DM_Mono({
@@ -29,13 +46,7 @@ const fontMono = DM_Mono({
   weight: ['400', '500'],
   variable: '--font-mono',
   display: 'swap',
-});
-
-const fontDisplay = Abyssinica_SIL({
-  subsets: ['latin', 'ethiopic'],
-  weight: '400',
-  variable: '--font-display',
-  display: 'swap',
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -78,7 +89,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${fontSans.variable} ${fontDisplay.variable} ${fontPoster.variable} ${fontMono.variable} dark scroll-smooth`}
+      className={`${fontSans.variable} ${fontDisplay.variable} ${fontEthiopic.variable} ${fontPoster.variable} ${fontMono.variable} dark scroll-smooth`}
     >
       <body className="flex flex-col min-h-screen bg-background text-foreground font-sans antialiased overflow-x-hidden">
         <a href="#main-content" className="skip-link">

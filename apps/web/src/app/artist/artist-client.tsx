@@ -152,60 +152,58 @@ export function ArtistClient({ artist }: ArtistClientProps) {
 
   return (
     <div className="about-page">
-      <section className="about-hero">
+      <section className="an-hero an-hero--about">
         <Image
           src="/Hero.jpg"
           alt="Selamino and Dave On The Track — AfroNile"
           fill
           priority
           sizes="100vw"
-          className="about-hero__photo"
+          className="an-hero__photo"
         />
-        <div className="about-hero__shade" aria-hidden="true" />
-        <div className="about-wrap about-hero__content">
-          <p className="an-kicker">
-            <span className="an-dot" /> {artist.stageName} / Selamino + Dave On The Track
-          </p>
+        <div className="an-hero__shade" aria-hidden="true" />
+        <div className="an-wrap an-hero__body">
+          <p className="an-eyebrow">{artist.stageName} · Selamino + Dave On The Track</p>
           <h1>
-            <span>Two stories.</span>
-            <em>One frequency.</em>
+            Two stories.
+            <br />
+            <span>One frequency.</span>
           </h1>
-          <div className="about-hero__foot">
-            <p>
-              {artist.bio
-                ?.split(/\n\s*\n/)[0]
-                ?.replace(/^(.{0,200})(\s.*)?$/s, (_, head, rest) => (rest ? `${head}…` : head)) ||
-                'Ethiopian musical heritage and modern production meet in the music of Selamino and Dave On The Track.'}
-            </p>
-            {socialEntries.length > 0 && (
-              <div className="about-socials">
-                {socialEntries.map(([key, url]) => (
-                  <a
-                    key={key}
-                    href={url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="an-btn an-btn--ghost an-btn--sm"
-                  >
-                    {SOCIAL_LABELS[key] || key}
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
-                ))}
-              </div>
-            )}
-          </div>
+          <p className="an-hero__lede">
+            {artist.bio
+              ?.split(/\n\s*\n/)[0]
+              ?.replace(/^(.{0,200})(\s.*)?$/s, (_, head, rest) => (rest ? `${head}…` : head)) ||
+              'Ethiopian musical heritage and modern production meet in the music of Selamino and Dave On The Track.'}
+          </p>
+          {socialEntries.length > 0 && (
+            <div className="an-hero__actions">
+              {socialEntries.map(([key, url]) => (
+                <a
+                  key={key}
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="an-btn an-btn--secondary an-btn--sm"
+                >
+                  {SOCIAL_LABELS[key] || key}
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
-      <section className="about-wrap about-chapters">
+      <section className="an-wrap about-chapters">
         {chapters.map((chap) => {
           const biographyImage = BIOGRAPHY_IMAGES[chap.number];
 
           return (
             <article key={chap.number} className="about-chapter">
-              <span className="an-index">{chap.number}</span>
               <div className="about-chapter__body">
-                <p className="an-kicker">{chap.subtitle}</p>
+                <p className="an-eyebrow">
+                  {chap.number} · {chap.subtitle}
+                </p>
                 <h2>{chap.title}</h2>
                 <div className="about-chapter__text">{chap.content}</div>
               </div>
@@ -225,13 +223,15 @@ export function ArtistClient({ artist }: ArtistClientProps) {
         })}
       </section>
 
-      <section className="about-quote">
-        <div className="about-wrap">
-          <Quote className="h-10 w-10" aria-hidden="true" />
-          <p>
-            &ldquo;Every one has a gift, and the way we express it is through a skill set.&rdquo;
-          </p>
-          <span className="an-kicker">— AfroNile</span>
+      <section className="an-section an-section--flush">
+        <div className="an-wrap">
+          <figure className="about-quote">
+            <Quote className="h-6 w-6" aria-hidden="true" />
+            <blockquote>
+              Every one has a gift, and the way we express it is through a skill set.
+            </blockquote>
+            <figcaption>— AfroNile</figcaption>
+          </figure>
         </div>
       </section>
     </div>

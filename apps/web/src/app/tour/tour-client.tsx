@@ -39,24 +39,17 @@ export function TourClient({ events, ticketProducts }: TourClientProps) {
   };
 
   return (
-    <div className="tour-page text-left">
-      {/* Banner */}
+    <div className="tour-page">
       <EditorialHeader
         eyebrow="AfroNile / Live dates"
         title="Made for"
         accent="the moment."
         description="The room. The rhythm. All of us together. Find your next AfroNile show."
       />
-      <div className="tour-invitation">
-        <span>Bring AfroNile to your city.</span>
-        <Link href="/contact">Booking inquiries ↗</Link>
-      </div>
-
-      {/* Shows List */}
-      <div className="an-live__list">
+      <div className="an-events">
         {events.length === 0 ? (
           <div className="an-empty">
-            <p className="an-empty__big">New dates soon.</p>
+            <p className="an-empty__title">New dates soon.</p>
             <p>
               No shows on the calendar right now. Follow AfroNile for the next announcement — or{' '}
               <Link href="/contact">bring the band to your stage</Link>.
@@ -91,6 +84,16 @@ export function TourClient({ events, ticketProducts }: TourClientProps) {
             );
           })
         )}
+      </div>
+
+      <div className="an-cta an-cta--compact">
+        <div>
+          <p className="an-eyebrow">Booking</p>
+          <h2>Bring AfroNile to your city.</h2>
+        </div>
+        <Link className="an-btn an-btn--light" href="/contact">
+          Booking inquiries
+        </Link>
       </div>
     </div>
   );

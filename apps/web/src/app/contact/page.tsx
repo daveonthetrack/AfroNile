@@ -27,30 +27,36 @@ export default function ContactPage() {
           />
         </div>
         <div className="contact-details">
-          <h2>Booking, press & collaborations</h2>
-          <p>
-            <a href={`mailto:${site.email}?subject=AfroNile%20booking%20inquiry`}>{site.email}</a>
-          </p>
-          <p>
-            For booking inquiries, include your event date, city, venue, expected audience, budget
-            and a contact number. We’ll discuss availability and the details with you.
-          </p>
-          <a
-            className="button-primary"
-            href={`mailto:${site.email}?subject=AfroNile%20booking%20inquiry`}
-          >
-            Start a booking inquiry ↗
-          </a>
-          <h2>Explore the sound</h2>
-          <p>
-            <Link href="/music">Listen to the music</Link> or{' '}
-            <Link href="/#watch">watch AfroNile perform</Link>.
-          </p>
-          <h2>Stay connected</h2>
-          <p>
-            <Link href="/artist">Find our social and streaming profiles</Link>. Mailing-list signup
-            is coming soon.
-          </p>
+          <section className="contact-card contact-card--primary">
+            <h2>Booking, press & collaborations</h2>
+            <p>
+              Include your event date, city, venue, expected audience, budget and a contact number.
+              We’ll follow up on availability and details.
+            </p>
+            <a
+              className="an-btn an-btn--primary"
+              href={`mailto:${site.email}?subject=AfroNile%20booking%20inquiry`}
+            >
+              Start a booking inquiry
+            </a>
+            <a className="contact-email" href={`mailto:${site.email}`}>
+              {site.email}
+            </a>
+          </section>
+          <section className="contact-card">
+            <h2>Explore the sound</h2>
+            <p>
+              <Link href="/music">Listen to the music</Link> or{' '}
+              <Link href="/#watch">watch AfroNile perform</Link>.
+            </p>
+          </section>
+          <section className="contact-card">
+            <h2>Stay connected</h2>
+            <p>
+              <Link href="/artist">Find our social and streaming profiles</Link>. Mailing-list
+              signup is coming soon.
+            </p>
+          </section>
         </div>
       </div>
     </div>

@@ -15,7 +15,6 @@ import {
   LogOut,
   Menu,
   X,
-  ShoppingCart,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useCartStore } from '../../modules/commerce/hooks/useCartStore';
@@ -80,8 +79,9 @@ export function NavigationBar() {
   return (
     <header
       data-live-room={pathname === '/live' ? 'true' : undefined}
+      data-menu-open={mobileMenuOpen ? 'true' : undefined}
       data-scrolled={scrolled || (pathname !== '/' && pathname !== '/artist') ? 'true' : undefined}
-      className="site-nav fixed top-0 inset-x-0 z-50 h-[72px] px-4 sm:px-8 flex items-center justify-between select-none"
+      className="site-nav fixed top-0 inset-x-0 z-50 h-16 px-4 sm:px-8 flex items-center justify-between select-none"
     >
       {/* Brand Logo */}
       <div className="flex items-center">
@@ -96,12 +96,12 @@ export function NavigationBar() {
             alt="AfroNile Logo"
             className="h-6 w-6 object-contain"
           />
-          <span className="inline">AFRONILE</span>
+          <span className="inline">AfroNile</span>
         </Link>
       </div>
 
       {/* Desktop Navigation Links */}
-      <nav className="site-nav__links hidden lg:flex items-center gap-7">
+      <nav className="site-nav__links hidden lg:flex items-center gap-1">
         {navLinks.map((link) => {
           const isActive =
             pathname === link.href || (link.href !== '/' && pathname?.startsWith(link.href));
@@ -111,12 +111,11 @@ export function NavigationBar() {
               href={link.href}
               aria-current={isActive ? 'page' : undefined}
               className={cn(
-                'relative py-1 transition-colors duration-300 hover:text-white',
-                isActive ? 'text-white' : 'text-[#f1e4cf]/70',
+                'rounded-full px-3 py-1.5 transition-colors duration-200 hover:text-[#f1e4cf]',
+                isActive ? 'bg-[#f1e4cf14] text-[#f1e4cf]' : 'text-[#f1e4cf]/65',
               )}
             >
-              <span>{link.label}</span>
-              {isActive && <span className="absolute -bottom-1 left-0 right-0 h-px bg-[#f2b26b]" />}
+              {link.label}
             </Link>
           );
         })}
@@ -125,7 +124,7 @@ export function NavigationBar() {
           <Link
             href="/admin"
             className={cn(
-              'flex items-center gap-1.5 px-3 py-1.5 rounded bg-primary/10 border border-primary/20 text-primary transition-all hover:bg-primary/20',
+              'ml-2 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[#f2b26b] transition-colors hover:bg-[#f2b26b14]',
               pathname?.startsWith('/admin') ? 'ring-1 ring-primary' : '',
             )}
           >
@@ -136,27 +135,21 @@ export function NavigationBar() {
       </nav>
 
       {/* Right Section: User Controls */}
-      <div className="hidden lg:flex items-center gap-4">
-        <Link
-          href="/live"
-          className="h-8 px-3 flex items-center justify-center gap-2 rounded border border-red-500/20 bg-red-500/5 hover:bg-red-500/15 text-[10px] font-black text-red-400 hover:text-red-300 tracking-wider transition-all select-none"
-        >
-          <span className="relative flex h-1.5 w-1.5">
-            <span className="hidden absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-red-500"></span>
-          </span>
-          <span>LIVE ROOM</span>
+      <div className="hidden lg:flex items-center gap-2">
+        <Link href="/live" className="site-nav__live mr-1">
+          <i aria-hidden="true" />
+          <span>Live room</span>
         </Link>
 
         {/* Shopping Cart Trigger */}
         <button
           onClick={() => setIsOpen(true)}
-          className="relative flex h-8 w-8 items-center justify-center rounded bg-[#181210] border border-zinc-900 hover:border-[#d95f30]/20 text-zinc-450 hover:text-white transition focus:outline-none cursor-pointer"
+          className="site-nav__icon cursor-pointer"
           aria-label="Shopping cart"
         >
-          <ShoppingCart className="h-3.5 w-3.5" />
+          <ShoppingBag className="h-4 w-4" />
           {itemCount > 0 && (
-            <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[8px] font-bold text-white ring-2 ring-zinc-950 font-mono">
+            <span className="absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-semibold text-white">
               {itemCount}
             </span>
           )}
@@ -166,7 +159,7 @@ export function NavigationBar() {
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
               <button
-                className="flex h-8 w-8 items-center justify-center rounded bg-[#181210] border border-zinc-900 hover:border-[#d95f30]/20 transition focus:outline-none overflow-hidden cursor-pointer"
+                className="site-nav__icon overflow-hidden cursor-pointer"
                 aria-label="User menu"
               >
                 {user.avatarUrl ? (
@@ -179,14 +172,14 @@ export function NavigationBar() {
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <User className="h-3.5 w-3.5 text-zinc-400" />
+                  <User className="h-4 w-4" />
                 )}
               </button>
             </DropdownMenu.Trigger>
 
             <DropdownMenu.Portal>
               <DropdownMenu.Content
-                className="min-w-[200px] rounded-md border border-zinc-900 bg-zinc-950 p-1.5 shadow-2xl animate-in fade-in-80 slide-in-from-top-1 duration-200 z-50 text-left"
+                className="min-w-[220px] rounded-2xl border border-[#f1e4cf14] bg-[#15100d] p-1.5 shadow-2xl animate-in fade-in-80 slide-in-from-top-1 duration-200 z-50 text-left"
                 align="end"
                 sideOffset={10}
               >
@@ -240,11 +233,8 @@ export function NavigationBar() {
             </DropdownMenu.Portal>
           </DropdownMenu.Root>
         ) : (
-          <Link
-            href="/login"
-            className="h-8 px-4 flex items-center justify-center rounded border border-zinc-900 hover:bg-zinc-900/50 text-xs font-semibold text-white transition-all"
-          >
-            Sign In
+          <Link href="/login" className="site-nav__signin ml-1">
+            Sign in
           </Link>
         )}
       </div>
@@ -253,24 +243,21 @@ export function NavigationBar() {
       <div className="flex lg:hidden items-center gap-2">
         <Link
           href="/live"
-          className="h-9 px-2.5 hidden min-[375px]:flex whitespace-nowrap items-center justify-center gap-1.5 rounded-full border border-red-500/20 bg-red-500/5 text-[9px] font-black text-red-400 hover:text-red-300 transition-all select-none mr-1"
+          className="site-nav__live hidden min-[375px]:inline-flex whitespace-nowrap mr-1"
         >
-          <span className="relative flex h-1 w-1">
-            <span className="hidden absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-1 w-1 bg-red-500"></span>
-          </span>
-          <span>LIVE ROOM</span>
+          <i aria-hidden="true" />
+          <span>Live</span>
         </Link>
 
         {/* Mobile Shopping Cart Trigger */}
         <button
           onClick={() => setIsOpen(true)}
-          className="relative min-h-11 min-w-11 flex items-center justify-center text-zinc-400 hover:text-white"
+          className="relative min-h-11 min-w-11 flex items-center justify-center text-[#b9ab9a] hover:text-[#f1e4cf]"
           aria-label="Shopping cart"
         >
-          <ShoppingCart className="h-5 w-5" />
+          <ShoppingBag className="h-5 w-5" />
           {itemCount > 0 && (
-            <span className="absolute top-0 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[8px] font-bold text-white ring-2 ring-zinc-950 font-mono">
+            <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-semibold text-white">
               {itemCount}
             </span>
           )}
@@ -278,7 +265,7 @@ export function NavigationBar() {
 
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="p-1.5 text-zinc-400 hover:text-white focus:outline-none"
+          className="min-h-11 min-w-11 flex items-center justify-center text-[#b9ab9a] hover:text-[#f1e4cf]"
           aria-label="Toggle menu"
           aria-expanded={mobileMenuOpen}
           aria-controls="mobile-navigation"
@@ -305,7 +292,7 @@ export function NavigationBar() {
           aria-label="Navigation"
           tabIndex={-1}
           onClick={(e) => e.stopPropagation()}
-          className="site-nav__drawer fixed inset-0 bg-[#0e0a08] px-6 pt-5 pb-10 flex flex-col gap-1 z-50 overflow-y-auto scrollbar-none"
+          className="site-nav__drawer fixed inset-0 bg-[#0e0a08] px-6 pt-4 pb-10 flex flex-col gap-1 z-50 overflow-y-auto scrollbar-none"
         >
           <button
             className="self-end p-3"
@@ -343,7 +330,7 @@ export function NavigationBar() {
             </Link>
           )}
 
-          <hr className="border-white/5 my-1" />
+          <hr className="border-[#f1e4cf14] my-4" />
 
           {user ? (
             <>
@@ -379,9 +366,9 @@ export function NavigationBar() {
             <Link
               href="/login"
               onClick={() => setMobileMenuOpen(false)}
-              className="h-10 w-full flex items-center justify-center rounded-2xl border border-white/5 hover:bg-white/5 text-xs font-semibold text-white"
+              className="h-12 w-full flex items-center justify-center rounded-full bg-[#f1e4cf] text-sm font-medium text-[#0e0a08]"
             >
-              Sign In
+              Sign in
             </Link>
           )}
         </div>
