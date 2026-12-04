@@ -17,19 +17,16 @@ export default async function NewsPage() {
 
   if (posts.length === 0) {
     return (
-      <div className="news-page space-y-8">
+      <div className="news-page">
         <EditorialHeader
           eyebrow="The AfroNile journal"
-          title="Notes from"
-          accent="our world."
-          description="New releases, live moments and the stories in between."
+          title="Band"
+          accent="News"
         />
-        <div className="flex h-[40vh] flex-col items-center justify-center text-center space-y-4 rounded-3xl bg-zinc-900/10 border border-white/5 backdrop-blur-sm">
-          <Newspaper className="h-10 w-10 text-zinc-600 animate-pulse" />
-          <h2 className="text-lg font-bold text-white">No Articles Published</h2>
-          <p className="text-sm text-zinc-500 max-w-xs">
-            Keep checking back for THE NEW WAVE tour announcements and new releases.
-          </p>
+        <div className="an-empty an-empty--center">
+          <Newspaper className="h-8 w-8" />
+          <p className="an-empty__title">No articles yet.</p>
+          <p>Check back for The New Wave tour announcements and new releases.</p>
         </div>
       </div>
     );
@@ -53,54 +50,30 @@ export default async function NewsPage() {
   };
 
   return (
-    <div className="news-page space-y-8">
-      {/* Banner */}
+    <div className="news-page">
       <EditorialHeader
         eyebrow="The AfroNile journal"
-        title="Notes from"
-        accent="our world."
-        description="New releases, live moments and the stories in between."
+        title="Band"
+        accent="News"
       />
 
-      {/* Editorial Posts Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <div className="news-grid">
         {activePosts.map((post) => (
-          <article
-            key={post.id}
-            className="flex flex-col justify-between p-6 rounded-2xl bg-zinc-900/10 border border-white/5 backdrop-blur-sm hover:border-white/10 hover:bg-zinc-900/40 transition duration-300 shadow-xl"
-          >
-            <div className="space-y-4">
-              <div className="flex items-center justify-between text-xs font-semibold">
-                <span className="flex items-center gap-1 text-zinc-500 tabular-nums">
-                  <Calendar className="h-3.5 w-3.5" />
-                  <span>{formatDate(post.publishedAt)}</span>
-                </span>
-              </div>
-
-              <div className="space-y-2">
-                <Link href={`/news/${post.slug}`}>
-                  <h2 className="text-xl font-bold text-white tracking-tight hover:text-primary transition-colors cursor-pointer">
-                    {post.title}
-                  </h2>
-                </Link>
-
-                {/* Compiled HTML Body Output */}
-                <div
-                  className="text-sm text-zinc-400 line-clamp-4 leading-relaxed"
-                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(post.bodyHtml) }}
-                />
-              </div>
-            </div>
-
-            <div className="mt-6 pt-4 border-t border-white/5 flex items-center">
-              <Link
-                href={`/news/${post.slug}`}
-                className="text-xs font-bold text-white flex items-center gap-1 hover:text-primary transition group"
-              >
-                <span>Read Full Article</span>
-                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-              </Link>
-            </div>
+          <article key={post.id} className="news-card">
+            <p className="news-card__date">
+              <Calendar className="h-3.5 w-3.5" />
+              {formatDate(post.publishedAt)}
+            </p>
+            <h2>
+              <Link href={`/news/${post.slug}`}>{post.title}</Link>
+            </h2>
+            <div
+              className="news-card__excerpt"
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(post.bodyHtml) }}
+            />
+            <Link href={`/news/${post.slug}`} className="an-link" tabIndex={-1} aria-hidden="true">
+              Read article <ArrowRight className="h-4 w-4" />
+            </Link>
           </article>
         ))}
       </div>

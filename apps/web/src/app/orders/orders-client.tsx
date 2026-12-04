@@ -86,7 +86,7 @@ export function OrdersClient({ orders }: OrdersClientProps) {
           <div className="flex flex-wrap justify-center gap-3">
             <Link
               href="/shop"
-              className="inline-flex h-10 px-6 items-center justify-center rounded-full bg-primary hover:bg-primary/95 text-xs font-semibold text-white transition active:scale-98"
+              className="inline-flex h-10 px-6 items-center justify-center rounded-full bg-primary hover:bg-primary/95 text-xs font-semibold text-black transition active:scale-98"
             >
               Browse Shop
             </Link>

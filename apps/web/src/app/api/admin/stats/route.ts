@@ -372,7 +372,8 @@ export async function GET(req: NextRequest) {
         email: donation.email || 'Anonymous',
         amountCents: donation.amountCents,
         comment: donation.comment || '',
-        eventTitle: donation.event?.title || 'General Support',
+        eventTitle: donation.event?.title || 'Any show',
+        hidden: donation.hiddenAt !== null,
         createdAt: donation.createdAt,
       })),
       inventory: inventory.map((product) => ({

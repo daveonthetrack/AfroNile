@@ -1,8 +1,7 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, Abyssinica_SIL } from 'next/font/google';
+import { Inter, Oswald, Noto_Sans_Ethiopic, Anton, DM_Mono } from 'next/font/google';
 import './globals.css';
-import './artist-design.css';
-import './editorial-pages.css';
+import './site.css';
 import './story-room.css';
 import './admin-workspace.css';
 import { NavigationBar } from '../components/shared/navigation-bar';
@@ -11,23 +10,44 @@ import { CartDrawer } from '../modules/commerce/components/cart-drawer';
 import { SiteFooter } from '../components/shared/site-footer';
 import { site } from '@/lib/site';
 import { MainContainer } from '../components/shared/main-container';
-import { cookies } from 'next/headers';
-import { verifyToken } from '@repo/auth';
-import { getJwtSecret } from '@/lib/env';
 
+// Bold sport type: Oswald (tall, condensed) for display, Inter for text, Noto Sans Ethiopic for Ge'ez.
 const fontSans = Inter({
   subsets: ['latin'],
   variable: '--font-sans',
+  display: 'swap',
 });
 
-const fontDisplay = Abyssinica_SIL({
-  subsets: ['latin', 'ethiopic'],
-  weight: '400',
+const fontDisplay = Oswald({
+  subsets: ['latin'],
+  weight: ['300', '500', '700'],
   variable: '--font-display',
   display: 'swap',
 });
 
-export const dynamic = 'force-dynamic';
+const fontEthiopic = Noto_Sans_Ethiopic({
+  subsets: ['ethiopic'],
+  weight: ['400', '600'],
+  variable: '--font-ethiopic',
+  display: 'swap',
+});
+
+// Only the admin workspace still uses these; not preloaded so public pages stay light.
+const fontPoster = Anton({
+  subsets: ['latin'],
+  weight: '400',
+  variable: '--font-poster',
+  display: 'swap',
+  preload: false,
+});
+
+const fontMono = DM_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500'],
+  variable: '--font-mono',
+  display: 'swap',
+  preload: false,
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://afronile.live'),
@@ -63,31 +83,15 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  themeColor: '#0d0a08',
 };
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const token = cookies().get('token')?.value;
-  let currentUser = null;
-  let currentUserId = '';
-
-  if (token) {
-    try {
-      const decoded = verifyToken(token, getJwtSecret());
-      if (decoded) {
-        currentUser = {
-          name: decoded.email.split('@')[0],
-          email: decoded.email,
-          isAdmin: decoded.role === 'ADMIN',
-        };
-        currentUserId = decoded.userId;
-      }
-    } catch (e) {
-      console.error('Failed to parse layout session token:', e);
-    }
-  }
-
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${fontSans.variable} ${fontDisplay.variable} dark scroll-smooth`}>
+    <html
+      lang="en"
+      className={`${fontSans.variable} ${fontDisplay.variable} ${fontEthiopic.variable} ${fontPoster.variable} ${fontMono.variable} dark scroll-smooth`}
+    >
       <body className="flex flex-col min-h-screen bg-background text-foreground font-sans antialiased overflow-x-hidden">
         <a href="#main-content" className="skip-link">
           Skip to content
@@ -106,11 +110,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             }).replace(/</g, '\u003c'),
           }}
         />
-        <NavigationBar user={currentUser} />
+        <NavigationBar />
         <MainContainer>{children}</MainContainer>
         <SiteFooter />
         <GlobalAudioPlayer />
-        <CartDrawer userId={currentUserId} />
+        <CartDrawer />
       </body>
     </html>
   );

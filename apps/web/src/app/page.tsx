@@ -2,8 +2,9 @@ import React from 'react';
 import { prisma } from '@repo/database';
 import { HomeClient } from './home-client';
 
-// Disable next caching to ensure real-time inventory levels are retrieved
-export const revalidate = 0;
+// Cached and refreshed every minute (admin edits revalidate immediately).
+// Checkout re-checks stock atomically, so a briefly stale count is safe.
+export const revalidate = 60;
 
 export default async function HomePage() {
   // 1. Fetch artist details
@@ -25,27 +26,25 @@ export default async function HomePage() {
     );
   }
 
-  // 2. Fetch albums & tracklists
-  const albums = await prisma.album.findMany({
-    where: { artistId: artist.id },
-    orderBy: { releaseDate: 'desc' },
-    include: {
-      songs: {
-        orderBy: { trackNumber: 'asc' },
+  // 2. Albums, upcoming events and catalog products, fetched in parallel
+  const [albums, events, products] = await Promise.all([
+    prisma.album.findMany({
+      where: { artistId: artist.id },
+      orderBy: { releaseDate: 'desc' },
+      include: {
+        songs: {
+          orderBy: { trackNumber: 'asc' },
+        },
       },
-    },
-  });
-
-  // 4. Fetch upcoming events
-  const events = await prisma.event.findMany({
-    where: { artistId: artist.id, eventDate: { gte: new Date() } },
-    orderBy: { eventDate: 'asc' },
-  });
-
-  // 5. Fetch all catalog products (merchandise, tickets)
-  const products = await prisma.product.findMany({
-    orderBy: { priceCents: 'asc' },
-  });
+    }),
+    prisma.event.findMany({
+      where: { artistId: artist.id, eventDate: { gte: new Date() } },
+      orderBy: { eventDate: 'asc' },
+    }),
+    prisma.product.findMany({
+      orderBy: { priceCents: 'asc' },
+    }),
+  ]);
 
   return (
     <HomeClient

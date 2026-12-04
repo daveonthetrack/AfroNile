@@ -3,7 +3,7 @@ import React from 'react';
 import { prisma } from '@repo/database';
 import { ArtistClient } from './artist-client';
 
-export const revalidate = 0;
+export const revalidate = 300;
 
 export default async function ArtistDocPage() {
   const artist = await prisma.artist.findFirst({

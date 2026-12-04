@@ -3,7 +3,6 @@ import { EditorialHeader } from '@/components/shared/editorial-header';
 import Link from 'next/link';
 
 import React from 'react';
-import { Calendar } from 'lucide-react';
 import { EventRow, TicketStatus } from '../../modules/commerce/components/event-row';
 import { useCartStore } from '../../modules/commerce/hooks/useCartStore';
 
@@ -40,26 +39,19 @@ export function TourClient({ events, ticketProducts }: TourClientProps) {
   };
 
   return (
-    <div className="tour-page space-y-16 text-left">
-      {/* Banner */}
+    <div className="tour-page">
       <EditorialHeader
         eyebrow="AfroNile / Live dates"
-        title="Made for"
-        accent="the moment."
-        description="The room. The rhythm. All of us together. Find your next AfroNile show."
+        title="Live"
+        accent="Dates"
       />
-      <div className="tour-invitation">
-        <span>Bring AfroNile to your city.</span>
-        <Link href="/contact">Booking inquiries ↗</Link>
-      </div>
-
-      {/* Shows List */}
-      <div className="space-y-6">
+      <div className="an-events">
         {events.length === 0 ? (
-          <div className="text-center py-20 border border-dashed border-white/5 rounded-[2.5rem] bg-zinc-950/40">
-            <Calendar className="h-8 w-8 text-zinc-700 mx-auto mb-2 animate-pulse" />
-            <p className="text-xs text-zinc-550 font-mono uppercase tracking-wider">
-              No upcoming events scheduled
+          <div className="an-empty">
+            <p className="an-empty__title">New dates soon.</p>
+            <p>
+              No shows on the calendar right now. Follow AfroNile for the next announcement — or{' '}
+              <Link href="/contact">bring the band to your stage</Link>.
             </p>
           </div>
         ) : (
@@ -91,6 +83,19 @@ export function TourClient({ events, ticketProducts }: TourClientProps) {
             );
           })
         )}
+      </div>
+
+      <div className="an-cta an-cta--compact">
+        <div>
+          <p className="an-eyebrow">Booking</p>
+          <h2 className="tt">
+            <span className="tt__small">Bring AfroNile to</span>
+            <span className="tt__big">Your city</span>
+          </h2>
+        </div>
+        <Link className="an-btn an-btn--light" href="/contact">
+          Booking inquiries
+        </Link>
       </div>
     </div>
   );

@@ -152,7 +152,7 @@ export function ProductDetailModal({
                 type="button"
                 onClick={handleAddToCart}
                 disabled={!canPurchase}
-                className="flex h-12 items-center gap-2 rounded-lg bg-primary px-6 text-[11px] font-bold uppercase tracking-wider text-white shadow-lg shadow-primary/20 transition hover:bg-primary/95 active:scale-98 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500 disabled:shadow-none"
+                className="flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-[11px] font-bold uppercase tracking-wider text-black transition hover:bg-primary/95 active:scale-98 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500 disabled:shadow-none"
               >
                 <Plus className="h-4 w-4" />
                 <span>{outOfStock ? 'Unavailable' : 'Add to cart'}</span>

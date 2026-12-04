@@ -202,7 +202,7 @@ export function SignatureVinyl() {
           <rect x="72" y="2" width="16" height="8" rx="1" fill="#27272a" />
           <path
             d="M 80,20 C 80,80 50,110 50,160 L 50,175"
-            stroke="#a1a1aa"
+            stroke="#b3a594"
             strokeWidth="3.5"
             strokeLinecap="round"
           />

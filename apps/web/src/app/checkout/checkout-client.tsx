@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { useCartStore } from '@/modules/commerce/hooks/useCartStore';
-import { loadStripe } from '@stripe/stripe-js';
+import { loadStripe } from '@stripe/stripe-js/pure';
 import { Elements } from '@stripe/react-stripe-js';
 import { ArrowLeft, ShieldCheck, Ticket as TicketIcon, ShoppingBag } from 'lucide-react';
 import Link from 'next/link';

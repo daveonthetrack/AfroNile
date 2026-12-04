@@ -73,7 +73,7 @@ export function TicketsClient({ tickets }: TicketsClientProps) {
           </div>
           <Link
             href="/tour"
-            className="inline-flex h-10 px-6 items-center justify-center rounded-full bg-primary hover:bg-primary/95 text-xs font-semibold text-white transition active:scale-98"
+            className="inline-flex h-10 px-6 items-center justify-center rounded-full bg-primary hover:bg-primary/95 text-xs font-semibold text-black transition active:scale-98"
           >
             Browse Tour Dates
           </Link>
