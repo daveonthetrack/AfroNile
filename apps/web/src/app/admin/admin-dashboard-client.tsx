@@ -2,6 +2,7 @@
 import { LiveStoryMonitor } from '@/modules/live/components/live-story-monitor';
 
 import Image from 'next/image';
+import { ProductArt } from '@/components/shared/product-art';
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -36,6 +37,7 @@ import {
   Radio,
   Package,
   Clock,
+  MoreHorizontal,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { compressImageForUpload } from '../../lib/compress-image';
@@ -100,6 +102,7 @@ interface InventoryProduct {
   type: 'MERCHANDISE' | 'TICKET_DIGITAL' | 'VIP_EXPERIENCE';
   stockQuantity: number;
   priceCents: number;
+  imageUrl: string | null;
 }
 
 interface ChartDataPoint {
@@ -165,6 +168,7 @@ export default function AdminDashboardClient() {
     type: 'MERCHANDISE',
     imageUrl: '',
   });
+  const [priceInput, setPriceInput] = useState('15.00');
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadingAudio, setUploadingAudio] = useState(false);
 
@@ -585,6 +589,7 @@ export default function AdminDashboardClient() {
         type: product.type,
         imageUrl: product.imageUrl || '',
       });
+      setPriceInput((product.priceCents / 100).toFixed(2));
     } else {
       setEditingProduct(null);
       setProductForm({
@@ -595,6 +600,7 @@ export default function AdminDashboardClient() {
         type: 'MERCHANDISE',
         imageUrl: '',
       });
+      setPriceInput('15.00');
     }
     setShowProductModal(true);
   };
@@ -628,7 +634,24 @@ export default function AdminDashboardClient() {
       const isEditing = !!editingProduct;
       const url = '/api/admin/products';
       const method = isEditing ? 'PUT' : 'POST';
-      const body = isEditing ? { id: editingProduct.id, ...productForm } : productForm;
+      const priceCents = Math.round(parseFloat(priceInput) * 100);
+      if (!Number.isFinite(priceCents) || priceCents < 0) {
+        alert('Enter a price in dollars, like 25 or 24.99.');
+        return;
+      }
+      const form = {
+        ...productForm,
+        priceCents,
+        // New products get a code from their name; nobody should have to invent one.
+        sku: editingProduct
+          ? productForm.sku
+          : productForm.title
+              .toUpperCase()
+              .replace(/[^A-Z0-9]+/g, '_')
+              .replace(/^_|_$/g, '')
+              .slice(0, 40) + `_${Date.now().toString(36).toUpperCase()}`,
+      };
+      const body = isEditing ? { id: editingProduct.id, ...form } : form;
 
       const res = await fetch(url, {
         method,
@@ -1003,10 +1026,16 @@ export default function AdminDashboardClient() {
     { id: 'news', label: 'News', icon: FileCode, group: 'Content' },
   ] as const;
 
+  const [moreOpen, setMoreOpen] = useState(false);
   const goTo = (tab: typeof activeTab) => {
     setActiveTab(tab);
     setSearchQuery('');
+    setMoreOpen(false);
+    window.scrollTo({ top: 0 });
   };
+  const dockIds = ['overview', 'live', 'donations', 'inventory'] as const;
+  const dockLinks = dockIds.map((id) => sidebarLinks.find((l) => l.id === id)!);
+  const inMore = !dockIds.includes(activeTab as (typeof dockIds)[number]);
 
   // Things on the overview that need a decision from the team.
   const now = Date.now();
@@ -1856,13 +1885,20 @@ export default function AdminDashboardClient() {
                           const isLowStock = !isUnlimited && product.stockQuantity < 10;
                           return (
                             <tr key={product.id} className={adminTableRowClass}>
-                              <td className="px-6 py-4">
-                                <span className="block font-semibold text-white">
-                                  {product.title}
-                                </span>
-                                <span className="mt-0.5 block font-mono text-[10px] text-zinc-500">
-                                  {product.sku}
-                                </span>
+                              <td className="px-6 py-3">
+                                <div className="flex items-center gap-4">
+                                  <div className="admin-product-thumb">
+                                    <ProductArt title={product.title} imageUrl={product.imageUrl} />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <span className="block font-semibold text-white">
+                                      {product.title}
+                                    </span>
+                                    <span className="mt-0.5 block font-mono text-[10px] text-zinc-500">
+                                      {product.sku}
+                                    </span>
+                                  </div>
+                                </div>
                               </td>
                               <td className="px-6 py-4 text-zinc-400">
                                 {getProductTypeLabel(product.type)}
@@ -2566,140 +2602,137 @@ export default function AdminDashboardClient() {
             aria-modal="true"
             aria-label="Product editor"
             tabIndex={-1}
-            className="admin-editor bg-zinc-950 border border-zinc-900 rounded-lg max-w-md w-full p-6 space-y-4 animate-in zoom-in-95 duration-200 text-left"
+            className="admin-editor bg-zinc-950 border border-zinc-900 rounded-lg max-w-2xl w-full p-6 space-y-4 animate-in zoom-in-95 duration-200 text-left"
           >
-            <div className="flex justify-between items-center border-b border-zinc-800 pb-3">
-              <h3 className="text-xs font-bold text-white uppercase tracking-wider font-mono">
-                {editingProduct ? 'Edit Product Item' : 'Create Product Item'}
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-white">
+                {editingProduct ? 'Edit product' : 'New product'}
               </h3>
               <button
+                type="button"
                 onClick={() => setShowProductModal(false)}
                 aria-label="Close product editor"
-                className="p-1 hover:bg-zinc-900 border border-transparent hover:border-zinc-800 rounded-md text-zinc-400 hover:text-white transition cursor-pointer"
+                className="rounded-md p-1.5 text-zinc-400 transition hover:bg-zinc-900 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleProductSubmit} className="space-y-4 text-xs">
-              <div className="space-y-1.5">
-                <label className="text-[10px] text-zinc-555 uppercase tracking-wider block font-mono font-bold">
-                  Product Title
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={productForm.title}
-                  onChange={(e) => setProductForm((prev) => ({ ...prev, title: e.target.value }))}
-                  placeholder="e.g. Nile Waves Vinyl Gatefold"
-                  className="w-full h-10 px-4 rounded-md bg-zinc-900 border border-zinc-800 focus:border-zinc-700 text-white focus:outline-none"
+            <form onSubmit={handleProductSubmit} className="admin-product-form">
+              {/* Live preview: exactly what fans will see in the shop. */}
+              <label className="admin-product-preview">
+                <ProductArt
+                  title={productForm.title || 'Product'}
+                  imageUrl={productForm.imageUrl || null}
                 />
-              </div>
+                <span className="admin-product-preview__action">
+                  {uploadingImage
+                    ? 'Uploading…'
+                    : productForm.imageUrl
+                      ? 'Change photo'
+                      : 'Add a photo'}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleProductImageUpload}
+                  disabled={uploadingImage}
+                  className="sr-only"
+                />
+              </label>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-[10px] text-zinc-555 uppercase tracking-wider block font-mono font-bold">
-                    SKU Code
-                  </label>
+              <div className="admin-product-fields">
+                <label className="admin-field">
+                  <span>Name</span>
                   <input
                     type="text"
                     required
-                    disabled={!!editingProduct}
-                    value={productForm.sku}
-                    onChange={(e) => setProductForm((prev) => ({ ...prev, sku: e.target.value }))}
-                    className="w-full h-10 px-4 rounded-md bg-zinc-900 border border-zinc-800 focus:border-zinc-700 text-white focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed font-mono"
+                    value={productForm.title}
+                    onChange={(e) => setProductForm((prev) => ({ ...prev, title: e.target.value }))}
+                    placeholder="The New Wave Tour Tee (Black / Medium)"
                   />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-[10px] text-zinc-555 uppercase tracking-wider block font-mono font-bold">
-                    Price (Cents)
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    value={productForm.priceCents}
-                    onChange={(e) =>
-                      setProductForm((prev) => ({
-                        ...prev,
-                        priceCents: parseInt(e.target.value) || 0,
-                      }))
-                    }
-                    className="w-full h-10 px-3 rounded-md bg-zinc-900 border border-zinc-800 focus:border-zinc-700 text-white focus:outline-none font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-[10px] text-zinc-555 uppercase tracking-wider block font-mono font-bold">
-                    Stock Quantity
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    value={productForm.stockQuantity}
-                    onChange={(e) =>
-                      setProductForm((prev) => ({
-                        ...prev,
-                        stockQuantity: parseInt(e.target.value) || 0,
-                      }))
-                    }
-                    className="w-full h-10 px-4 rounded-md bg-zinc-900 border border-zinc-800 focus:border-zinc-700 text-white focus:outline-none font-mono"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-[10px] text-zinc-555 uppercase tracking-wider block font-mono font-bold">
-                    Catalog Type
-                  </label>
-                  <select
-                    value={productForm.type}
-                    onChange={(e) =>
-                      setProductForm((prev) => ({ ...prev, type: e.target.value as any }))
-                    }
-                    className="w-full h-10 px-4 rounded-md bg-zinc-900 border border-zinc-800 focus:border-zinc-700 text-white focus:outline-none cursor-pointer"
-                  >
-                    <option value="MERCHANDISE">MERCHANDISE</option>
-                    <option value="TICKET_DIGITAL">TICKET_DIGITAL</option>
-                    <option value="VIP_EXPERIENCE">VIP_EXPERIENCE</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[10px] text-zinc-555 uppercase tracking-wider block font-mono font-bold">
-                  Product Image Link
+                  <small>Put “vinyl” or “tee” in the name to show it as a record or shirt.</small>
                 </label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={productForm.imageUrl}
-                    onChange={(e) =>
-                      setProductForm((prev) => ({ ...prev, imageUrl: e.target.value }))
-                    }
-                    placeholder="https://..."
-                    className="flex-1 h-10 px-4 rounded-md bg-zinc-900 border border-zinc-800 focus:border-zinc-700 text-white focus:outline-none"
-                  />
-                  <label className="h-10 px-4 inline-flex items-center rounded-md bg-zinc-900 border border-zinc-800 text-[10px] font-bold uppercase tracking-wider text-zinc-300 hover:text-white hover:border-zinc-700 transition cursor-pointer select-none">
-                    {uploadingImage ? 'Uploading...' : 'Browse'}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleProductImageUpload}
-                      disabled={uploadingImage}
-                      className="hidden"
-                    />
+
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="admin-field">
+                    <span>Price</span>
+                    <div className="admin-field__money">
+                      <em aria-hidden="true">$</em>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        required
+                        value={priceInput}
+                        onChange={(e) => setPriceInput(e.target.value.replace(/[^0-9.]/g, ''))}
+                        onBlur={() => {
+                          const n = parseFloat(priceInput);
+                          if (Number.isFinite(n)) setPriceInput(n.toFixed(2));
+                        }}
+                        aria-label="Price in US dollars"
+                      />
+                    </div>
+                  </label>
+                  <label className="admin-field">
+                    <span>Kind</span>
+                    <select
+                      value={productForm.type}
+                      onChange={(e) =>
+                        setProductForm((prev) => ({ ...prev, type: e.target.value as any }))
+                      }
+                    >
+                      <option value="MERCHANDISE">Merch</option>
+                      <option value="VIP_EXPERIENCE">Digital / VIP access</option>
+                      <option value="TICKET_DIGITAL">Digital ticket</option>
+                    </select>
                   </label>
                 </div>
+
+                <div className="admin-field">
+                  <span>In stock</span>
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="number"
+                      min={0}
+                      required
+                      disabled={productForm.stockQuantity >= 99999}
+                      value={productForm.stockQuantity >= 99999 ? '' : productForm.stockQuantity}
+                      placeholder={productForm.stockQuantity >= 99999 ? 'Unlimited' : '0'}
+                      onChange={(e) =>
+                        setProductForm((prev) => ({
+                          ...prev,
+                          stockQuantity: Math.max(0, parseInt(e.target.value) || 0),
+                        }))
+                      }
+                      aria-label="Units in stock"
+                      className="w-28"
+                    />
+                    <label className="flex items-center gap-2 text-sm text-zinc-300">
+                      <input
+                        type="checkbox"
+                        checked={productForm.stockQuantity >= 99999}
+                        onChange={(e) =>
+                          setProductForm((prev) => ({
+                            ...prev,
+                            stockQuantity: e.target.checked ? 999999 : 100,
+                          }))
+                        }
+                      />
+                      Unlimited (digital)
+                    </label>
+                  </div>
+                </div>
+
+                {editingProduct && (
+                  <p className="text-xs text-zinc-500">
+                    Product code <span className="font-mono">{productForm.sku}</span>
+                  </p>
+                )}
               </div>
 
-              <div className="pt-3">
-                <button
-                  type="submit"
-                  className="w-full h-11 bg-primary hover:bg-primary/95 text-white rounded-md font-bold text-xs transition active:scale-95 cursor-pointer"
-                >
-                  {editingProduct ? 'Update Product' : 'Create Product'}
-                </button>
-              </div>
+              <button type="submit" className="admin-product-save" disabled={uploadingImage}>
+                {editingProduct ? 'Save changes' : 'Add product'}
+              </button>
             </form>
           </div>
         </div>
@@ -3178,6 +3211,59 @@ export default function AdminDashboardClient() {
           </div>
         </div>
       )}
+
+      {/* Mobile: floating menu with the main sections, the rest under More. */}
+      {moreOpen && (
+        <button
+          type="button"
+          aria-label="Close menu"
+          className="admin-dock-backdrop"
+          onClick={() => setMoreOpen(false)}
+        />
+      )}
+      {moreOpen && (
+        <div className="admin-dock-sheet" role="dialog" aria-label="All sections">
+          {sidebarLinks.map((link) => {
+            const Icon = link.icon;
+            return (
+              <button
+                key={link.id}
+                type="button"
+                aria-current={activeTab === link.id ? 'page' : undefined}
+                onClick={() => goTo(link.id)}
+              >
+                <Icon />
+                <span>{link.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <nav className="admin-dock" aria-label="Sections">
+        {dockLinks.map((link) => {
+          const Icon = link.icon;
+          return (
+            <button
+              key={link.id}
+              type="button"
+              aria-current={activeTab === link.id && !moreOpen ? 'page' : undefined}
+              onClick={() => goTo(link.id)}
+            >
+              <Icon />
+              <span>{link.id === 'donations' ? 'Stories' : link.id === 'live' ? 'Live' : link.label}</span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          aria-expanded={moreOpen}
+          aria-current={inMore || moreOpen ? 'page' : undefined}
+          onClick={() => setMoreOpen((o) => !o)}
+        >
+          <MoreHorizontal />
+          <span>More</span>
+        </button>
+      </nav>
     </div>
   );
 }

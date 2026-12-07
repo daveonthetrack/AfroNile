@@ -383,6 +383,7 @@ export async function GET(req: NextRequest) {
         type: product.type,
         stockQuantity: product.stockQuantity,
         priceCents: product.priceCents,
+        imageUrl: product.imageUrl,
       })),
       tickets: ticketsList.map((t) => ({
         id: t.id,

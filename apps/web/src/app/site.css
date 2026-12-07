@@ -1468,3 +1468,143 @@
 .product-card__stage:hover .shirt-mockup img {
   transform: none;
 }
+
+/* ── Product detail pop-up ────────────────────────────────── */
+.product-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.product-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: #0d0a08b3;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: product-modal-fade 0.2s ease-out;
+}
+.product-modal__sheet {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  width: 100%;
+  max-width: 480px;
+  max-height: 92svh;
+  overflow: hidden;
+  border-radius: 28px 28px 0 0;
+  background: var(--surface);
+  color: var(--sand);
+  box-shadow: 0 -20px 60px #0d0a0880;
+  animation: product-modal-rise 0.32s var(--ease);
+}
+.product-modal__sheet:focus {
+  outline: none;
+}
+.product-modal__close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #0d0a0814;
+  color: var(--ink);
+  transition: background 0.2s;
+}
+.product-modal__close:hover {
+  background: #0d0a0826;
+}
+.product-modal__stage {
+  position: relative;
+  aspect-ratio: 1;
+  max-height: 46svh;
+  margin: 10px 10px 0;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #efe6d8;
+}
+.product-modal__body {
+  overflow-y: auto;
+  padding: 20px 22px 4px;
+}
+.product-modal__body h2 {
+  font-size: clamp(1.375rem, 5vw, 1.75rem);
+  line-height: 1.1;
+}
+.product-modal__body p {
+  margin-top: 10px;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+.product-modal__buy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px max(18px, env(safe-area-inset-bottom));
+}
+.product-modal__price {
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.product-modal__add {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 26px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 600;
+  transition: background 0.2s;
+}
+.product-modal__add:hover:not(:disabled) {
+  background: var(--brand-hover);
+}
+.product-modal__add:disabled {
+  background: var(--surface-2);
+  color: var(--text-3);
+  cursor: not-allowed;
+}
+@media (min-width: 640px) {
+  .product-modal {
+    align-items: center;
+    padding: 24px;
+  }
+  .product-modal__sheet {
+    border-radius: 28px;
+    animation-name: product-modal-pop;
+  }
+}
+@keyframes product-modal-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes product-modal-rise {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+@keyframes product-modal-pop {
+  from {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-modal__sheet,
+  .product-modal__backdrop {
+    animation: none;
+  }
+}
