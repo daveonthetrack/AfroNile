@@ -29,8 +29,8 @@ export function SiteFooter() {
             </span>
           </Link>
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-[var(--text-2)]">
-            African Root. A global groove. Ethiopian heritage, Afrobeat, funk, soul and jazz — made
-            in the DMV.
+            African Root. A global groove. East African heritage, Afrobeat, funk, soul and jazz —
+            made in the DMV.
           </p>
         </div>
         <nav aria-label="Footer navigation" className="grid content-start gap-2.5 text-sm">

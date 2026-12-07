@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import { Play, Pause, Plus, Disc, ArrowRight, ArrowUpRight } from 'lucide-react';
-import { Countdown } from '../components/shared/countdown';
 import { EventRow, TicketStatus } from '../modules/commerce/components/event-row';
 import { cn } from '../lib/utils';
 import { useAudioStore, Track } from '../modules/audio/hooks/useAudioStore';
@@ -169,19 +168,9 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
   };
 
   const featuredAlbum = albums[0];
-  const trackCount = albums.reduce((total, album) => total + album.songs.length, 0);
   const featuredIsPlaying = featuredAlbum ? isAlbumPlaying(featuredAlbum) : false;
   const formatDuration = (seconds: number) =>
     `${Math.floor(seconds / 60)}:${(seconds % 60).toString().padStart(2, '0')}`;
-
-  const now = Date.now();
-  const nextEvent = events.find((e) => new Date(e.eventDate).getTime() > now) ?? null;
-  const nextEventCity = nextEvent
-    ? (nextEvent.venueAddress
-        .split(',')
-        .map((p) => p.trim())
-        .slice(-2, -1)[0] ?? nextEvent.venueName)
-    : null;
 
   return (
     <div className="an-home">
@@ -198,15 +187,9 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
         <div className="an-hero__shade" aria-hidden="true" />
 
         <div className="an-wrap an-hero__body rise-in">
-          <Link href="/music" className="an-pill">
-            <span className="an-pill__dot">New</span>
-            <strong>The New Wave</strong>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
           <h1 id="hero-heading" className="tt">
-            <span className="tt__small">Ethiopian roots ·</span>
             <span className="tt__big">
-              Global <span className="is-highlight">groove</span>
+              The New <span className="is-highlight">Wave</span>
             </span>
           </h1>
           <div className="an-hero__actions">
@@ -230,39 +213,6 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
           </div>
         </div>
       </section>
-
-      {/* ── Stat tiles: the next show leads, in terracotta ───────── */}
-      <div className="an-wrap">
-        <div className="an-stats">
-          {nextEvent ? (
-            <Link href="/tour" className="stat-tile stat-tile--brand rise-in">
-              <span className="stat-tile__label">
-                Next show · {nextEventCity}
-                <ArrowUpRight className="h-4 w-4" />
-              </span>
-              <Countdown to={nextEvent.eventDate} />
-            </Link>
-          ) : (
-            <a
-              href={`mailto:${site.email}?subject=AfroNile%20booking%20inquiry`}
-              className="stat-tile stat-tile--brand rise-in"
-            >
-              <span className="stat-tile__label">
-                Booking now <ArrowUpRight className="h-4 w-4" />
-              </span>
-              <span className="stat-tile__value">Your stage</span>
-            </a>
-          )}
-          <div className="stat-tile rise-in">
-            <span className="stat-tile__label">Tracks</span>
-            <span className="stat-tile__value">{trackCount}</span>
-          </div>
-          <div className="stat-tile rise-in">
-            <span className="stat-tile__label">Live dates</span>
-            <span className="stat-tile__value">{events.length}</span>
-          </div>
-        </div>
-      </div>
 
       {/* ── Listen ──────────────────────────────────────── */}
       <section id="discography" className="an-section">
@@ -488,7 +438,7 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
               </p>
               <p>
                 {artist.bio?.split(/\n\s*\n/)[0] ||
-                  'Selamino and Dave On The Track bring Ethiopian musical heritage and modern production into the same room. AfroNile is where their stories meet.'}
+                  'Selamino and Dave On The Track bring East African musical heritage and modern production into the same room. AfroNile is where their stories meet.'}
               </p>
             </div>
             <figure className="an-portrait">

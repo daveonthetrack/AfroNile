@@ -32,6 +32,6 @@ export default async function ArtistDocPage() {
 
 export const metadata = pageMetadata(
   'About AfroNile',
-  'Meet Selamino and Dave On The Track: Ethiopian musical heritage and modern global production.',
+  'Meet Selamino and Dave On The Track: East African musical heritage and modern global production.',
   '/artist',
 );
