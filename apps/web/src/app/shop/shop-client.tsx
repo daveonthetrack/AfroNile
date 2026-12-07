@@ -1,4 +1,6 @@
 'use client';
+import { ShirtMockup, isShirtProduct } from '@/components/shared/shirt-mockup';
+import { VinylMockup, isVinylProduct } from '@/components/shared/vinyl-mockup';
 import { EditorialHeader } from '@/components/shared/editorial-header';
 
 import Image from 'next/image';
@@ -41,6 +43,9 @@ export function ShopClient({ products }: ShopClientProps) {
   const renderProductGraphic = (title: string, imageUrl: string | null) => {
     const src = resolveProductImageUrl(imageUrl, title);
 
+    if (src && isVinylProduct(title)) return <VinylMockup src={src} alt={title} />;
+    if (src && isShirtProduct(title)) return <ShirtMockup src={src} alt={title} />;
+
     if (src) {
       return (
         <Image
@@ -64,11 +69,7 @@ export function ShopClient({ products }: ShopClientProps) {
 
   return (
     <div className="shop-page">
-      <EditorialHeader
-        eyebrow="Objects from our world"
-        title="Official"
-        accent="Merch"
-      />
+      <EditorialHeader eyebrow="Objects from our world" title="Official" accent="Merch" />
 
       <div className="product-grid">
         {products.length === 0 ? (

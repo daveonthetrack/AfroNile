@@ -1348,3 +1348,123 @@
     max-width: 360px;
   }
 }
+
+/* ── Vinyl product mockup ─────────────────────────────────── */
+.vinyl-mockup {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.vinyl-mockup__sleeve,
+.vinyl-mockup__record {
+  position: absolute;
+  top: 50%;
+  width: 62%;
+  aspect-ratio: 1;
+}
+.vinyl-mockup__sleeve {
+  left: 8%;
+  transform: translateY(-50%);
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow:
+    0 18px 40px #0d0a0859,
+    0 2px 6px #0d0a0840;
+}
+.vinyl-mockup__sleeve img {
+  object-fit: cover;
+}
+.vinyl-mockup__record {
+  left: 30%;
+  transform: translateY(-50%) rotate(0deg);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 0 17%, #0d0a08 17.5% 19%, transparent 19.5%),
+    repeating-radial-gradient(circle, #151110 0 1.5px, #0b0908 1.5px 3px), #0d0a08;
+  box-shadow: 0 14px 34px #0d0a0866;
+  transition:
+    transform 0.6s var(--ease),
+    left 0.6s var(--ease);
+}
+/* Light catching the grooves. */
+.vinyl-mockup__record::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 30deg,
+    transparent 0 12%,
+    #ffffff14 18%,
+    transparent 26% 62%,
+    #ffffff10 68%,
+    transparent 76%
+  );
+}
+.vinyl-mockup__label {
+  position: absolute;
+  inset: 33%;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.vinyl-mockup__label img {
+  object-fit: cover;
+}
+.vinyl-mockup__label::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #efe6d8;
+  transform: translate(-50%, -50%);
+}
+.product-card__stage:hover .vinyl-mockup__record {
+  left: 34%;
+  transform: translateY(-50%) rotate(40deg);
+}
+.product-card__stage:hover .vinyl-mockup img {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vinyl-mockup__record {
+    transition: none;
+  }
+}
+
+/* ── Shirt product mockup ─────────────────────────────────── */
+.shirt-mockup {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transition: transform 0.5s var(--ease);
+}
+.shirt-mockup__tee {
+  width: 84%;
+  height: 84%;
+  filter: drop-shadow(0 16px 26px #0d0a0859);
+}
+.shirt-mockup__print {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  width: 26%;
+  aspect-ratio: 3 / 4;
+  transform: translateX(-50%);
+  overflow: hidden;
+  border-radius: 2px;
+  opacity: 0.92;
+}
+.shirt-mockup__print img {
+  object-fit: cover;
+}
+.product-card__stage:hover .shirt-mockup {
+  transform: translateY(-4px);
+}
+.product-card__stage:hover .shirt-mockup img {
+  transform: none;
+}

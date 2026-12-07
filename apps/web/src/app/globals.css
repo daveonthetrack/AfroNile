@@ -533,3 +533,12 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Keep the link pill in the true centre of the header, whatever the sides hold. */
+@media (min-width: 1024px) {
+  .site-nav__links {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}

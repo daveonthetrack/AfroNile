@@ -1,5 +1,7 @@
 'use client';
 
+import { ShirtMockup, isShirtProduct } from '@/components/shared/shirt-mockup';
+import { VinylMockup, isVinylProduct } from '@/components/shared/vinyl-mockup';
 import React, { useState } from 'react';
 import { Play, Pause, Plus, Disc, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { EventRow, TicketStatus } from '../modules/commerce/components/event-row';
@@ -145,6 +147,9 @@ export function HomeClient({ artist, albums, events, products }: HomeClientProps
 
   const renderProductGraphic = (title: string, imageUrl: string | null) => {
     const src = resolveProductImageUrl(imageUrl, title);
+
+    if (src && isVinylProduct(title)) return <VinylMockup src={src} alt={title} />;
+    if (src && isShirtProduct(title)) return <ShirtMockup src={src} alt={title} />;
 
     if (src) {
       return (
