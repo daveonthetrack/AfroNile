@@ -28,10 +28,6 @@ function PressSection() {
           <span className="tt__small">In the</span>
           <span className="tt__big">Press</span>
         </h2>
-        <p className="an-head__aside">
-          Coverage of Dave On The Track and Selamino from around the world. Each story opens on the
-          original site.
-        </p>
       </header>
       <div className="news-grid">
         {pressItems.map((item) => (
@@ -40,10 +36,7 @@ function PressSection() {
               <Calendar className="h-3.5 w-3.5" />
               {item.date ? formatPressDate(item.date) : item.kind}
             </p>
-            <p className="press__meta">
-              <span className="press__outlet">{item.outlet}</span>
-              <span className="press__artist">{item.artist}</span>
-            </p>
+            <p className="press__outlet">{item.outlet}</p>
             <h3>
               <a href={item.url} target="_blank" rel="noopener noreferrer">
                 {item.headline}

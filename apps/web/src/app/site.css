@@ -1712,26 +1712,11 @@
 .press {
   margin-top: clamp(3rem, 7vw, 5rem);
 }
-.press__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: -0.35rem;
-}
 .press__outlet {
+  margin-top: -0.35rem;
   font-weight: 700;
   font-size: 0.9375rem;
   color: var(--sand);
-}
-.press__artist {
-  padding: 0.2rem 0.6rem;
-  border-radius: 999px;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  background: var(--highlight-soft);
-  color: var(--highlight);
 }
 #main-content .news-card--press h3 {
   font-size: 1.3rem;
@@ -1746,13 +1731,4 @@
 .news-card--press .an-link {
   margin-top: auto;
   padding-top: 0.5rem;
-}
-@media (max-width: 640px) {
-  .press .an-head {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .press .an-head__aside {
-    margin-top: 0;
-  }
 }
