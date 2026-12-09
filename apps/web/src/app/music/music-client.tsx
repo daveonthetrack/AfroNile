@@ -4,7 +4,9 @@ import { EditorialHeader } from '@/components/shared/editorial-header';
 import Image from 'next/image';
 
 import React, { useState } from 'react';
-import { Play, Pause } from 'lucide-react';
+import Link from 'next/link';
+import { Play, Pause, ArrowUpRight } from 'lucide-react';
+import { trackSlug } from '@/lib/tracks';
 import { useAudioStore, Track } from '../../modules/audio/hooks/useAudioStore';
 import { cn } from '../../lib/utils';
 
@@ -133,7 +135,7 @@ export function MusicClient({ artistName, albums }: MusicClientProps) {
               const isActive = currentTrack?.id === song.id;
               const isSongPlaying = isActive && isPlaying;
               return (
-                <li key={song.id} className={cn('an-track', isActive && 'is-active')}>
+                <li key={song.id} className={cn('an-track an-track--linked', isActive && 'is-active')}>
                   <button
                     type="button"
                     onClick={() => {
@@ -172,6 +174,14 @@ export function MusicClient({ artistName, albums }: MusicClientProps) {
                       {(song.durationSeconds % 60).toString().padStart(2, '0')}
                     </span>
                   </button>
+                  <Link
+                    href={`/music/${trackSlug(song.title)}`}
+                    className="an-track__go"
+                    aria-label={`About ${song.title}`}
+                    title={`About ${song.title}`}
+                  >
+                    <ArrowUpRight className="h-4 w-4" />
+                  </Link>
                 </li>
               );
             })}

@@ -31,7 +31,8 @@ export default async function ArtistDocPage() {
 }
 
 export const metadata = pageMetadata(
-  'About AfroNile',
-  'Meet Selamino and Dave On The Track: East African musical heritage and modern global production.',
+  'About AfroNile | East African Roots, Global Grooves',
+  'Meet AfroNile, an East African artist project from the DC area. The story, the roots and the people behind the new album THE NEW WAVE.',
   '/artist',
+  { absoluteTitle: true },
 );
