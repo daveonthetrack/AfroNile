@@ -5,6 +5,21 @@ import { Calendar, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { sanitizeHtml } from '@/lib/sanitize';
+import { fitDescription, fitTitle, pageMetadata } from '@/lib/site';
+import { articleSchema, breadcrumbSchema } from '@/lib/structured-data';
+import { JsonLd } from '@/components/shared/json-ld';
+import { NextSteps } from '@/components/shared/next-steps';
+
+/** Plain-text summary of a post, for the meta description and schema. */
+function summarise(html: string): string {
+  const text = html
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&[a-z#0-9]+;/gi, ' ')
+    .replace(/\s+([,.;:!?])/g, '$1');
+  return fitDescription(text);
+}
 
 export const revalidate = 60; // Cache news articles for 60 seconds
 
@@ -25,11 +40,12 @@ export async function generateMetadata({ params }: NewsDetailPageProps): Promise
     };
   }
 
-  return {
-    title: `${post.title} | AfroNile News`,
-    description: post.title,
-    alternates: { canonical: `/news/${encodeURIComponent(post.slug)}` },
-  };
+  return pageMetadata(
+    fitTitle([post.title, 'AfroNile']),
+    summarise(post.bodyHtml) || post.title,
+    `/news/${encodeURIComponent(post.slug)}`,
+    { absoluteTitle: true, type: 'article' },
+  );
 }
 
 export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
@@ -51,6 +67,21 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
 
   return (
     <div className="article">
+      <JsonLd
+        data={[
+          articleSchema({
+            title: post.title,
+            description: summarise(post.bodyHtml) || post.title,
+            path: `/news/${encodeURIComponent(post.slug)}`,
+            datePublished: post.publishedAt,
+            type: post.type.toLowerCase() === 'news' ? 'NewsArticle' : 'Article',
+          }),
+          breadcrumbSchema([
+            { name: 'News', path: '/news' },
+            { name: post.title, path: `/news/${encodeURIComponent(post.slug)}` },
+          ]),
+        ]}
+      />
       <Link href="/news" className="an-link an-link--back">
         <ArrowLeft className="h-4 w-4" />
         All news
@@ -69,6 +100,8 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
           dangerouslySetInnerHTML={{ __html: sanitizeHtml(post.bodyHtml) }}
         />
       </article>
+
+      <NextSteps />
     </div>
   );
 }

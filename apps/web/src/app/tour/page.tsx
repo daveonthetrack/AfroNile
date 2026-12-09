@@ -2,6 +2,8 @@ import { pageMetadata } from '@/lib/site';
 import React from 'react';
 import { prisma } from '@repo/database';
 import { TourClient } from './tour-client';
+import { JsonLd } from '@/components/shared/json-ld';
+import { eventSchema } from '@/lib/structured-data';
 
 export const revalidate = 60;
 
@@ -17,27 +19,38 @@ export default async function TourPage() {
     }),
   ]);
 
+  const schemas = events.map((e) =>
+    eventSchema(
+      e,
+      ticketProducts.find((p) => p.sku === `TICKET_${e.id}`),
+    ),
+  );
+
   return (
-    <TourClient
-      events={events.map((e) => ({
-        id: e.id,
-        title: e.title,
-        venueName: e.venueName,
-        venueAddress: e.venueAddress,
-        eventDate: e.eventDate,
-      }))}
-      ticketProducts={ticketProducts.map((p) => ({
-        id: p.id,
-        priceCents: p.priceCents,
-        sku: p.sku,
-        stockQuantity: p.stockQuantity,
-      }))}
-    />
+    <>
+      {schemas.length > 0 && <JsonLd data={schemas} />}
+      <TourClient
+        events={events.map((e) => ({
+          id: e.id,
+          title: e.title,
+          venueName: e.venueName,
+          venueAddress: e.venueAddress,
+          eventDate: e.eventDate,
+        }))}
+        ticketProducts={ticketProducts.map((p) => ({
+          id: p.id,
+          priceCents: p.priceCents,
+          sku: p.sku,
+          stockQuantity: p.stockQuantity,
+        }))}
+      />
+    </>
   );
 }
 
 export const metadata = pageMetadata(
-  'Live Shows',
-  'Upcoming AfroNile performances, venues and ticket availability.',
+  'AfroNile Tour Dates & Tickets | Live in DC and Beyond',
+  'See AfroNile live. Dates, venues and tickets for THE NEW WAVE shows in Washington DC, Arlington and beyond. Come for the groove, stay for the night.',
   '/tour',
+  { absoluteTitle: true },
 );

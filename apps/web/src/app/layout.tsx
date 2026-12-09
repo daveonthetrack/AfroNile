@@ -8,7 +8,8 @@ import { NavigationBar } from '../components/shared/navigation-bar';
 import { GlobalAudioPlayer } from '../components/shared/global-audio-player';
 import { CartDrawer } from '../modules/commerce/components/cart-drawer';
 import { SiteFooter } from '../components/shared/site-footer';
-import { site } from '@/lib/site';
+import { JsonLd } from '@/components/shared/json-ld';
+import { musicGroupSchema, websiteSchema } from '@/lib/structured-data';
 import { MainContainer } from '../components/shared/main-container';
 
 // Bold sport type: Oswald (tall, condensed) for display, Inter for text, Noto Sans Ethiopic for Ge'ez.
@@ -49,11 +50,15 @@ const fontMono = DM_Mono({
   preload: false,
 });
 
+const homeTitle = 'AfroNile | East African Afrobeat & Ethio-Jazz Sound';
+const homeDescription =
+  'African Root. Global Grooves. Stream THE NEW WAVE, catch AfroNile live in the DC area and shop the vinyl, tees and digital album.';
+
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://afronile.live'),
-  title: 'AfroNile | African Root. Global Grooves.',
-  description:
-    'African Root. A global groove. Discover music, live shows and official merchandise from AfroNile.',
+  title: homeTitle,
+  description: homeDescription,
+  applicationName: 'AfroNile',
   alternates: {
     canonical: '/',
   },
@@ -63,19 +68,18 @@ export const metadata: Metadata = {
     shortcut: '/favicon.ico',
   },
   openGraph: {
-    title: 'AfroNile | African Root. Global Grooves.',
-    description:
-      'African Root. A global groove. Discover music, live shows and official merchandise from AfroNile.',
+    title: homeTitle,
+    description: homeDescription,
     url: '/',
     siteName: 'AfroNile',
-    images: [{ url: '/Hero.jpg', width: 1200, height: 630, alt: 'AfroNile Hero' }],
+    locale: 'en_US',
+    images: [{ url: '/Hero.jpg', width: 1200, height: 630, alt: 'AfroNile — THE NEW WAVE' }],
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'AfroNile | African Root. Global Grooves.',
-    description:
-      'African Root. A global groove. Discover music, live shows and official merchandise from AfroNile.',
+    title: homeTitle,
+    description: homeDescription,
     images: ['/Hero.jpg'],
   },
 };
@@ -96,20 +100,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#main-content" className="skip-link">
           Skip to content
         </a>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              '@context': 'https://schema.org',
-              '@type': 'MusicGroup',
-              name: site.name,
-              url: site.url,
-              description: site.description,
-              genre: ['Afrobeat', 'Funk', 'Soul', 'Jazz'],
-              email: site.email,
-            }).replace(/</g, '\u003c'),
-          }}
-        />
+        <JsonLd data={[musicGroupSchema(), websiteSchema()]} />
         <NavigationBar />
         <MainContainer>{children}</MainContainer>
         <SiteFooter />

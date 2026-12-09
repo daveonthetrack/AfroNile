@@ -11,6 +11,8 @@ const links = [
   ['Live shows', '/tour'],
   ['Shop', '/shop'],
   ['News', '/news'],
+  ['Ethiopian music guide', '/ethiopian-music'],
+  ['East African music guide', '/east-african-music'],
   ['Booking & contact', '/contact'],
 ];
 export function SiteFooter() {
