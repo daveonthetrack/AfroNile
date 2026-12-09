@@ -1444,29 +1444,13 @@
   transition: transform 0.5s var(--ease);
 }
 .shirt-mockup__tee {
-  width: 84%;
-  height: 84%;
-  filter: drop-shadow(0 16px 26px #0d0a0859);
-}
-.shirt-mockup__print {
-  position: absolute;
-  left: 50%;
-  top: 34%;
-  width: 26%;
-  aspect-ratio: 3 / 4;
-  transform: translateX(-50%);
-  overflow: hidden;
-  border-radius: 2px;
-  opacity: 0.92;
-}
-.shirt-mockup__print img {
-  object-fit: cover;
+  width: 88%;
+  height: 88%;
+  overflow: visible;
+  filter: drop-shadow(0 14px 22px #0d0a0840);
 }
 .product-card__stage:hover .shirt-mockup {
   transform: translateY(-4px);
-}
-.product-card__stage:hover .shirt-mockup img {
-  transform: none;
 }
 
 /* ── Product detail pop-up ────────────────────────────────── */
